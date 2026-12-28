@@ -1,0 +1,43 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: amana-backend
+  datasource:
+    # Md's PC runs MySQL on port 3305 (not 3306). Override with DB_URL when needed.
+    url: ${DB_URL:jdbc:mysql://localhost:3305/amana?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    # Flyway owns the schema (V1__init.sql). Hibernate never alters it.
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  cache:
+    type: caffeine
+
+# AMANA settings — all overridable by environment variable.
+amana:
+  jwt:
+    # REQUIRED. Min 32 characters; the app fails fast at startup otherwise.
+    secret: ${JWT_SECRET:}
+    expiry-days: ${JWT_EXPIRY_DAYS:7}
+  upload-dir: ${AMANA_UPLOAD_DIR:./uploads}
+  # Comma-separated origins allowed to call the API (Vite dev server by default).
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+  # Set to true once to create a local test account (demo@amana.local / Demo1234!).
+  seed-demo: ${AMANA_SEED_DEMO:false}
+
+logging:
+  level:
+    bd.amana: INFO

@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:amanatest;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+    open-in-view: false
+  flyway:
+    enabled: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+amana:
+  jwt:
+    secret: test-secret-that-is-long-enough-for-hmac-256-checks
+    expiry-days: 7
+  upload-dir: ${java.io.tmpdir}/amana-test-uploads
+  cors-origins: http://localhost:5173
+  seed-demo: false
+logging:
+  level:
+    bd.amana: WARN
+    org.hibernate.SQL: WARN
