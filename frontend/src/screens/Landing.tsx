@@ -113,11 +113,10 @@ export default function Landing() {
 
       {/* 1. Hero */}
       <section className="relative overflow-hidden bg-[#e8efff] dark:bg-[#0d1730]">
-        {/* Top map band — clear of the eyebrow pill and preview card. */}
-        <div className="relative h-28" aria-hidden>
-          <HeroFamilyMap band="top" />
-        </div>
-        <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
+        {/* Radial glow, top right — matches the artifact hero. */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.5),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(96,165,250,0.14),transparent_65%)]" aria-hidden />
+        <HeroFamilyMap />
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
           <div>
             <span className="chip bg-white/70 px-3 py-1 text-[#2457d6] dark:bg-white/10 dark:text-[#93c5fd]">
               {t(lang, 'tagline')}
@@ -226,10 +225,6 @@ export default function Landing() {
           </div>
         </div>
 
-        {/* Bottom map band — clear of the disclaimer, tour button and corner badge. */}
-        <div className="relative h-28" aria-hidden>
-          <HeroFamilyMap band="bottom" />
-        </div>
       </section>
 
       {/* 2. Anchor strip */}

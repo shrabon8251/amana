@@ -75,22 +75,23 @@
   }
 }
 
-/* AMANA — hero family map: gentle node float + travelling pulses.
-   Pure CSS; no JS runs per frame. Disabled under reduced motion. */
-@keyframes hero-float {
-  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
-  50% { transform: translate(-50%, -50%) translateY(-6px); }
+/* AMANA — hero background map readability shade (matches the artifact).
+   Desktop: hero colour left-to-right, fading to transparent at 55%;
+   below lg: top-to-bottom, transparent at 60%. Opacity 0.85. */
+.hero-shade {
+  background: linear-gradient(90deg, #e8efff 0%, transparent 55%);
+  opacity: 0.85;
 }
-.hero-float { animation: hero-float 6s ease-in-out infinite; }
-
-@keyframes hero-pulse {
-  0% { left: var(--x1); top: var(--y1); opacity: 0; }
-  12% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { left: var(--x2); top: var(--y2); opacity: 0; }
+@media (max-width: 1023px) {
+  .hero-shade {
+    background: linear-gradient(180deg, #e8efff 0%, transparent 60%);
+  }
 }
-.hero-pulse { animation: hero-pulse 5s linear infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-float, .hero-pulse { animation: none !important; }
+.dark .hero-shade {
+  background: linear-gradient(90deg, #0d1730 0%, transparent 55%);
+}
+@media (max-width: 1023px) {
+  .dark .hero-shade {
+    background: linear-gradient(180deg, #0d1730 0%, transparent 60%);
+  }
 }
