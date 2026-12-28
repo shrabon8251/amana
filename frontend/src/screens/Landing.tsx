@@ -113,7 +113,10 @@ export default function Landing() {
 
       {/* 1. Hero */}
       <section className="relative overflow-hidden bg-[#e8efff] dark:bg-[#0d1730]">
-        <HeroFamilyMap />
+        {/* Top map band — clear of the eyebrow pill and preview card. */}
+        <div className="relative h-28" aria-hidden>
+          <HeroFamilyMap band="top" />
+        </div>
         <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
           <div>
             <span className="chip bg-white/70 px-3 py-1 text-[#2457d6] dark:bg-white/10 dark:text-[#93c5fd]">
@@ -221,6 +224,11 @@ export default function Landing() {
               {lang === 'bn' ? 'এভিডেন্স ম্যাপ: সম্পদ → প্রমাণ → মানুষ' : 'Evidence Map: asset → evidence → people'}
             </p>
           </div>
+        </div>
+
+        {/* Bottom map band — clear of the disclaimer, tour button and corner badge. */}
+        <div className="relative h-28" aria-hidden>
+          <HeroFamilyMap band="bottom" />
         </div>
       </section>
 
