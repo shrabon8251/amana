@@ -1,5 +1,5 @@
 // AMANA — Landing page (public).
-// Order and copy follow the live app: hero (constellation) → "Inside
+// Order and copy follow the live app: hero (family map) → "Inside
 // AMANA" anchor strip → Evidence Map preview → Readiness + Permission →
 // Action Center + AI Assistant → Vault/Family/Records/Audit + How it
 // works → categories → comparison → FAQ → final CTA + footer.
@@ -9,7 +9,7 @@
 import { useApp } from '../lib/store';
 import { t, categoryHint, categoryLabel } from '../lib/i18n';
 import { ModeSwitch, TopControls } from '../components/bits';
-import Constellation from '../components/Constellation';
+import HeroFamilyMap from '../components/HeroFamilyMap';
 import ReadinessRing from '../components/ReadinessRing';
 import {
   ActionPreview,
@@ -33,12 +33,12 @@ const ANCHORS = [
 const COMPARE_ROWS: { labelEn: string; labelBn: string; othersEn: string; othersBn: string; amanaEn: string; amanaBn: string }[] = [
   {
     labelEn: 'Data after death', labelBn: 'মৃত্যুর পর ডেটা',
-    othersEn: 'Apple gives everything at once', othersBn: 'Apple একসঙ্গে সব দিয়ে দেয়',
+    othersEn: 'Built-in legacy tools give everything at once', othersBn: 'বিল্ট-ইন টুল একসঙ্গে সব দিয়ে দেয়',
     amanaEn: 'A separate decision per record', amanaBn: 'প্রতিটি রেকর্ডে আলাদা সিদ্ধান্ত',
   },
   {
     labelEn: 'Inactivity', labelBn: 'নিষ্ক্রিয়তা',
-    othersEn: 'Google sends on a timer', othersBn: 'Google টাইমার ধরে পাঠিয়ে দেয়',
+    othersEn: 'Account tools send on a timer', othersBn: 'অ্যাকাউন্ট টুল টাইমার ধরে পাঠিয়ে দেয়',
     amanaEn: 'Signal only, human review, never auto-release', amanaBn: 'শুধু সংকেত, মানুষের পর্যালোচনা, কখনো নিজে থেকে ছাড়ে না',
   },
   {
@@ -113,7 +113,7 @@ export default function Landing() {
 
       {/* 1. Hero */}
       <section className="relative overflow-hidden bg-[#e8efff] dark:bg-[#0d1730]">
-        <Constellation />
+        <HeroFamilyMap />
         <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
           <div>
             <span className="chip bg-white/70 px-3 py-1 text-[#2457d6] dark:bg-white/10 dark:text-[#93c5fd]">

@@ -74,3 +74,23 @@
     @apply bg-[#1b3268] text-[#93c5fd];
   }
 }
+
+/* AMANA — hero family map: gentle node float + travelling pulses.
+   Pure CSS; no JS runs per frame. Disabled under reduced motion. */
+@keyframes hero-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-6px); }
+}
+.hero-float { animation: hero-float 6s ease-in-out infinite; }
+
+@keyframes hero-pulse {
+  0% { left: var(--x1); top: var(--y1); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: var(--x2); top: var(--y2); opacity: 0; }
+}
+.hero-pulse { animation: hero-pulse 5s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-float, .hero-pulse { animation: none !important; }
+}

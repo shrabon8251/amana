@@ -1,7 +1,7 @@
 // AMANA — Family & Access, one screen, two tabs.
-// Title: "Family & Access". Sub: "Apple gives everything at once;
-// AMANA grants per record. An emergency contact gets notified — not
-// documents." Members tab: cards (avatar, name (+ "(you)"), relation ·
+// Title: "Family & Access". Sub: "Built-in legacy tools give
+// everything at once; AMANA grants per record. An emergency contact
+// gets notified — not documents." Members tab: cards (avatar, name (+ "(you)"), relation ·
 // role, Active/Invited chip, email · phone, grants count or emergency
 // line), pending invitation Accept (demo: "Accept (demo)") / Reject,
 // "+ Invite member" modal. Permissions tab: PermissionMatrix (grant
@@ -110,8 +110,8 @@ export default function Family() {
           <h1 className="text-2xl font-bold">{t(lang, 'family')}</h1>
           <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
             {lang === 'bn'
-              ? 'Apple একসঙ্গে সব দিয়ে দেয়; AMANA প্রতিটি রেকর্ডে আলাদা অনুমতি দেয়। জরুরি যোগাযোগ শুধু খবর পান — ডকুমেন্ট নয়।'
-              : 'Apple gives everything at once; AMANA grants per record. An emergency contact gets notified — not documents.'}
+              ? 'বিল্ট-ইন টুল একসঙ্গে সব দিয়ে দেয়; AMANA প্রতিটি রেকর্ডে আলাদা অনুমতি দেয়। জরুরি যোগাযোগ শুধু খবর পান — ডকুমেন্ট নয়।'
+              : 'Built-in legacy tools give everything at once; AMANA grants per record. An emergency contact gets notified — not documents.'}
           </p>
         </div>
         {isOwner && (
