@@ -2,93 +2,413 @@
 // exactly as in the live app — they are staged copy, not live reads.
 // The in-app screens (Dashboard, Records, Family, …) always read live
 // data; do not "fix" these previews to match the demo database.
-// The Evidence Map preview is the one exception to "hardcoded": it renders
-// the real React Flow graph over the demo seed (demo-data.ts) so the
-// landing shows a map, not a tag cloud. It is still staged preview
-// content — the live map screen reads the signed-in user's own data.
+// The Evidence Map preview is the Demo 1 hub-and-spoke card (matches
+// the artifact landing): records left, "Rahman family" hub centre,
+// people right, over the demo seed (demo-data.ts). It is still staged
+// preview content — the live map screen reads the signed-in user's
+// own data.
 
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
 import { statusLabel } from '../lib/i18n';
 import ReadinessRing from './ReadinessRing';
-import EvidenceMapGraph from './EvidenceMapGraph';
-import type { MapData } from './EvidenceMapGraph';
-import { DEMO_DOCUMENTS, DEMO_MEMBERS, DEMO_PERMISSIONS, DEMO_RECORDS } from '../lib/demo-data';
-import type { Record as AmanaRecord } from '../lib/types';
+import { DEMO_MEMBERS, DEMO_RECORDS } from '../lib/demo-data';
 
 // ---------------------------------------------------------------------------
-// Evidence Map preview — the real graph (read-only, embedded) over the
-// demo family seed, with the Gaps only toggle. Node tap shows the detail
-// line below; "Open the live map" enters Demo as the owner on the map.
-// The owner sees every record, so no node is locked here.
+// Evidence Map preview — the Demo 1 hub-and-spoke card (matches the
+// artifact landing). Dark navy product card: sidebar + centre hub graph
+// + right detail panel. Records on the left, "Rahman family" hub in the
+// centre, people on the right, curved animated dashed edges. Node tap
+// (or Enter/Space) updates the detail panel; "Gaps only" isolates the
+// Jiban Bima → family → 1 gap chain; "Open the live map" enters Demo
+// as the owner on the live map. The owner sees every record, so no
+// node is locked here. Nodes stay put (no drift — this preview is a
+// still card, not the hero background).
 // ---------------------------------------------------------------------------
 
-const MAP_DATA: MapData = {
-  records: DEMO_RECORDS,
-  documents: DEMO_DOCUMENTS,
-  permissions: DEMO_PERMISSIONS,
-  members: DEMO_MEMBERS,
-};
+type HubNodeId = 'savar' | 'dps' | 'jiban' | 'family' | 'arif' | 'tanvir' | 'gap';
+
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const toBn = (s: string) => s.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+
+// Node geometry - the artifact's verbatim coordinates in the 520x300
+// viewBox (x, y, w, h). Records left, hub centre, people right.
+const HUB_NODES: {
+  id: HubNodeId;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  titleEn: string;
+  titleBn: string;
+  subEn: string;
+  subBn: string;
+  gap?: boolean;
+}[] = [
+  { id: 'savar', x: 8, y: 38, w: 104, h: 48, titleEn: 'Savar plot', titleBn: 'সাভার প্লট', subEn: 'Khatian · Mutation', subBn: 'খতিয়ান · মিউটেশন' },
+  { id: 'dps', x: 8, y: 126, w: 104, h: 48, titleEn: 'Bank DPS', titleBn: 'ব্যাংক ডিপিএস', subEn: 'Nominee added', subBn: 'নমিনি যোগ করা হয়েছে' },
+  { id: 'jiban', x: 8, y: 214, w: 104, h: 48, titleEn: 'Jiban Bima', titleBn: 'জীবন বিমা', subEn: 'Policy missing', subBn: 'পলিসি নেই', gap: true },
+  { id: 'family', x: 266, y: 112, w: 108, h: 56, titleEn: 'Rahman family', titleBn: 'রহমান পরিবার', subEn: '11 records · 5 people', subBn: '১১টি রেকর্ড · ৫ জন' },
+  { id: 'arif', x: 450, y: 50, w: 64, h: 48, titleEn: 'Arif', titleBn: 'আরিফ', subEn: 'Owner', subBn: 'মালিক' },
+  { id: 'tanvir', x: 450, y: 164, w: 64, h: 48, titleEn: 'Tanvir', titleBn: 'তানভীর', subEn: 'VIEW only', subBn: 'শুধু VIEW' },
+  { id: 'gap', x: 442, y: 216, w: 76, h: 48, titleEn: '1 gap', titleBn: '১টি ফাঁক', subEn: 'Action needed', subBn: 'পদক্ষেপ দরকার', gap: true },
+];
+
+// Record → hub → people. The two gap edges carry the missing-evidence
+// chain (Jiban Bima → family → 1 gap); only those two are dashed and
+// animated — the other four are solid and static, as in the artifact.
+const HUB_EDGES: { a: HubNodeId; b: HubNodeId; gap?: boolean }[] = [
+  { a: 'savar', b: 'family' },
+  { a: 'dps', b: 'family' },
+  { a: 'jiban', b: 'family', gap: true },
+  { a: 'family', b: 'arif' },
+  { a: 'family', b: 'tanvir' },
+  { a: 'family', b: 'gap', gap: true },
+];
+
+const GAP_CHAIN: HubNodeId[] = ['jiban', 'family', 'gap'];
+
+function hubNode(id: HubNodeId) {
+  return HUB_NODES.find((v) => v.id === id)!;
+}
+
+function hubCentre(id: HubNodeId): { x: number; y: number } {
+  const n = hubNode(id);
+  return { x: n.x + n.w / 2, y: n.y + n.h / 2 };
+}
+
+// Cubic edge between two node boxes, as in the artifact.
+function hubEdgePath(a: HubNodeId, b: HubNodeId): string {
+  const A = hubCentre(a);
+  const B = hubCentre(b);
+  const x1 = A.x + hubNode(a).w / 2;
+  const x2 = B.x - hubNode(b).w / 2;
+  return `M ${x1} ${A.y} C ${x1 + 60} ${A.y}, ${x2 - 60} ${B.y}, ${x2} ${B.y}`;
+}
+
+const SIDEBAR_ITEMS: { en: string; bn: string; target: HubNodeId; active?: boolean }[] = [
+  { en: 'Evidence Map', bn: 'এভিডেন্স ম্যাপ', target: 'family', active: true },
+  { en: 'Records', bn: 'রেকর্ড', target: 'savar' },
+  { en: 'Document Vault', bn: 'ডকুমেন্ট ভল্ট', target: 'jiban' },
+  { en: 'Family & Access', bn: 'পরিবার ও অ্যাক্সেস', target: 'arif' },
+];
+
+const SIDEBAR_CATS: { en: string; bn: string; target: HubNodeId }[] = [
+  { en: 'Land & Khatian', bn: 'জমি ও খতিয়ান', target: 'savar' },
+  { en: 'Bank & DPS', bn: 'ব্যাংক ও ডিপিএস', target: 'dps' },
+  { en: 'Insurance', bn: 'বিমা', target: 'jiban' },
+  { en: 'NID & IDs', bn: 'এনআইডি ও আইডি', target: 'family' },
+  { en: 'Loans', bn: 'ঋণ', target: 'gap' },
+];
+
+// Fixed 72% readiness ring in the detail panel (artifact: blue arc,
+// "72%" + "READINESS" inside the ring — not the shared ReadinessRing,
+// whose arc colour is score-based and which shows "72 / 100").
+function PanelRing({ bn }: { bn: boolean }) {
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - 0.72);
+  return (
+    <svg width={96} height={96} viewBox="0 0 120 120" role="img" aria-label={bn ? 'প্রস্তুতি ৭২%' : 'Readiness 72%'}>
+      <circle cx="60" cy="60" r={r} fill="none" stroke="#22335c" strokeWidth="11" />
+      <circle
+        cx="60"
+        cy="60"
+        r={r}
+        fill="none"
+        stroke="#60a5fa"
+        strokeWidth="11"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={offset}
+        transform="rotate(-90 60 60)"
+      />
+      <text x="60" y="58" textAnchor="middle" fontSize="24" fontWeight={700} fill="#f1f5f9">
+        {bn ? '৭২%' : '72%'}
+      </text>
+      <text x="60" y="76" textAnchor="middle" fontSize="10" fontWeight={600} fill="#a8b3c7">
+        {bn ? 'প্রস্তুতি' : 'READINESS'}
+      </text>
+    </svg>
+  );
+}
 
 export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
   const { lang } = useApp();
+  const bn = lang === 'bn';
   const [gapsOnly, setGapsOnly] = useState(false);
-  const [selected, setSelected] = useState<AmanaRecord | null>(
-    DEMO_RECORDS.find((r) => r.id === 'rec-savar-plot') ?? null,
-  );
-  const [lockedNote, setLockedNote] = useState(false);
+  const [selected, setSelected] = useState<HubNodeId>('family');
+  const [focused, setFocused] = useState<HubNodeId | null>(null);
+
+  const dimmed = (id: HubNodeId) => gapsOnly && !GAP_CHAIN.includes(id);
+  const toggleGaps = (on: boolean) => {
+    setGapsOnly(on);
+    if (on) setSelected('jiban');
+  };
+
+  // Display copy comes from the demo seed where it exists, so the
+  // preview stays in sync with the demo family.
+  const savar = DEMO_RECORDS.find((r) => r.id === 'rec-savar-plot');
+  const dps = DEMO_RECORDS.find((r) => r.id === 'rec-dps');
+  const jiban = DEMO_RECORDS.find((r) => r.id === 'rec-jiban');
+  const arif = DEMO_MEMBERS.find((m) => m.id === 'm-arif');
+  const tanvir = DEMO_MEMBERS.find((m) => m.id === 'm-tanvir');
+
+  const panel: Record<HubNodeId, { title: string; lines: string[] }> = {
+    family: {
+      title: bn ? 'রহমান পরিবার' : 'Rahman family',
+      lines: [
+        bn
+          ? '১১টি রেকর্ড, ৫ জন সদস্য। এক টুকরো প্রমাণ বাকি — জীবন বীমার পলিসির কপি।'
+          : '11 records, 5 members. One piece of evidence is missing — the Jiban Bima policy copy.',
+      ],
+    },
+    savar: {
+      title: bn ? `সাভার প্লট — ${toBn('8.5')} ডেসিমেল` : (savar?.title ?? 'Savar plot'),
+      lines: [
+        savar?.reference ?? '',
+        bn ? 'দলিল সংযুক্ত আছে; মিউটেশনের প্রমাণ বাকি।' : 'Deed attached; mutation evidence is still missing.',
+        savar ? statusLabel(lang, savar.status) : '',
+      ],
+    },
+    dps: {
+      title: bn ? 'ডিপিএস — ব্র্যাক ব্যাংক' : (dps?.title ?? 'DPS'),
+      lines: [
+        dps?.reference ?? '',
+        bn ? 'নমিনি যোগ করা হয়েছে — শারমিন রহমান।' : 'Nominee added — Sharmin Rahman.',
+        dps ? statusLabel(lang, dps.status) : '',
+      ],
+    },
+    jiban: {
+      title: bn ? 'জীবন বিমা পলিসি' : (jiban?.title ?? 'Jiban Bima'),
+      lines: [
+        jiban?.reference ?? '',
+        bn ? 'পলিসির কপি নেই — এটাই ফাঁক। নমিনি: শারমিন রহমান।' : 'Policy copy missing — this is the gap. Nominee: Sharmin Rahman.',
+        jiban ? statusLabel(lang, jiban.status) : '',
+      ],
+    },
+    arif: {
+      title: bn ? 'আরিফ রহমান' : (arif?.name ?? 'Arif Rahman'),
+      lines: [bn ? 'মালিক — পরিবারের সব রেকর্ড দেখতে পারেন।' : 'Owner — sees every record in the family.'],
+    },
+    tanvir: {
+      title: bn ? 'তানভীর রহমান' : (tanvir?.name ?? 'Tanvir Rahman'),
+      lines: [bn ? 'শুধু VIEW — লক করা রেকর্ড সার্ভার আটকে দেয়।' : 'VIEW only — the server blocks locked records.'],
+    },
+    gap: {
+      title: bn ? '১টি ফাঁক' : '1 gap',
+      lines: [
+        bn
+          ? 'পদক্ষেপ দরকার — জীবন বীমার পলিসির কপি আপলোড করুন।'
+          : 'Action needed — upload the Jiban Bima policy copy.',
+      ],
+    },
+  };
+  const active = panel[selected];
+
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="text-lg font-semibold">
-          {lang === 'bn' ? 'এভিডেন্স ম্যাপ: পুরো পরিবার এক ছবিতে' : 'Evidence Map: the whole family in one picture'}
+          {bn ? 'এভিডেন্স ম্যাপ: পুরো পরিবার এক ছবিতে' : 'Evidence Map: the whole family in one picture'}
         </h3>
         <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-sm font-medium">
-          <input type="checkbox" checked={gapsOnly} onChange={(e) => setGapsOnly(e.target.checked)} />
-          {lang === 'bn' ? 'শুধু ফাঁক' : 'Gaps only'}
+          <input
+            type="checkbox"
+            checked={gapsOnly}
+            onChange={(e) => toggleGaps(e.target.checked)}
+          />
+          {bn ? 'শুধু ফাঁক' : 'Gaps only'}
         </label>
       </div>
-      <EvidenceMapGraph
-        data={MAP_DATA}
-        gapsOnly={gapsOnly}
-        height={420}
-        compact
-        onSelect={(rec) => {
-          setSelected(rec);
-          setLockedNote(false);
-        }}
-        onLocked={(rec) => {
-          setSelected(rec);
-          setLockedNote(true);
-        }}
-      />
-      <p className="mt-3 text-xs text-[#52627a] dark:text-[#a8b3c7]">
-        <span className="mr-3">● {lang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</span>
-        <span className="mr-3">● {lang === 'bn' ? 'রেকর্ড-প্রমাণ' : 'Record-evidence'}</span>
-        <span className="text-amber-600">● {lang === 'bn' ? 'ফাঁক' : 'Gap'}</span>
+      <p className="mb-3 text-sm text-[#52627a] dark:text-[#a8b3c7]">
+        {bn ? 'সম্পদ → প্রমাণ → মানুষ। ফোল্ডার ঘেঁটে খুঁজতে হয় না।' : 'Asset to evidence to people. No digging through folders.'}
       </p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f5f7fb] px-4 py-3 dark:bg-[#16233f]">
-        <p className="text-sm">
-          {selected ? (
-            <>
-              <span className="font-semibold">{selected.title}</span>
-              <span className="text-[#52627a] dark:text-[#a8b3c7]">
-                {' — '}
-                {lockedNote
-                  ? lang === 'bn'
-                    ? 'লক করা রেকর্ড — সার্ভার খোলা আটকে দেয়।'
-                    : 'Locked record — the server blocks the open.'
-                  : `${selected.reference ?? selected.description ?? ''} · ${statusLabel(lang, selected.status)}`}
-              </span>
-            </>
-          ) : (
-            <span className="text-[#52627a] dark:text-[#a8b3c7]">
-              {lang === 'bn' ? 'ম্যাপে যেকোনো রেকর্ডে চাপ দিন।' : 'Tap any record on the map.'}
+
+      {/* Dark navy product card — always dark, in both themes (the
+          wrapping `dark` class makes the dark: utilities apply here
+          regardless of the page theme). */}
+      <div className="dark overflow-hidden rounded-[22px] border border-[#22335c] bg-[linear-gradient(180deg,#12265c,#0d1730_55%,#0a1327)] text-[#f1f5f9]">
+        {/* Top bar */}
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+          <span className="flex items-center gap-2 text-xs font-medium text-[#a8b3c7]">
+            <span className="flex gap-1.5" aria-hidden>
+              <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />
             </span>
-          )}
+            AMANA / {bn ? 'এভিডেন্স ম্যাপ' : 'Evidence Map'}
+          </span>
+          <span className="chip bg-[#fbbf24] font-semibold text-[#241a00]">
+            {bn ? 'ডেমো মোড' : 'DEMO MODE'}
+          </span>
+        </div>
+
+        <div className="flex flex-col lg:flex-row">
+          {/* Sidebar — chip row on phones, side column on desktop */}
+          <div className="shrink-0 border-b border-white/10 p-3 lg:w-[190px] lg:border-b-0 lg:border-r">
+            <div className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+              {SIDEBAR_ITEMS.map((item) => (
+                <button
+                  key={item.en}
+                  type="button"
+                  onClick={() => setSelected(item.target)}
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium ${
+                    item.active ? 'bg-white/10 text-white' : 'text-[#a8b3c7] hover:bg-white/5 hover:text-white'
+                  }`}
+                >
+                  {bn ? item.bn : item.en}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 hidden px-3 text-[11px] font-semibold uppercase tracking-wider text-[#7d8aa5] lg:block">
+              {bn ? 'ক্যাটাগরি' : 'Categories'}
+            </p>
+            <div className="mt-1 hidden gap-1 lg:flex lg:flex-col">
+              {SIDEBAR_CATS.map((c) => (
+                <button
+                  key={c.en}
+                  type="button"
+                  onClick={() => setSelected(c.target)}
+                  className="whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-sm text-[#a8b3c7] hover:bg-white/5 hover:text-white"
+                >
+                  {bn ? c.bn : c.en}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Centre hub graph */}
+          <div className="min-w-0 flex-1 p-2 sm:p-3">
+            <svg
+              viewBox="0 0 520 300"
+              className="h-auto w-full"
+              role="group"
+              aria-label={bn ? 'রহমান পরিবারের এভিডেন্স ম্যাপ' : 'Rahman family Evidence Map'}
+            >
+              {/* Edges */}
+              {HUB_EDGES.map((e) => {
+                const dim = dimmed(e.a) || dimmed(e.b);
+                return (
+                  <path
+                    key={`${e.a}-${e.b}`}
+                    d={hubEdgePath(e.a, e.b)}
+                    fill="none"
+                    strokeWidth={1.5}
+                    stroke="#8fa3c8"
+                    opacity={dim ? 0.14 : 0.55}
+                    className={e.gap ? 'hub-edge-animated' : undefined}
+                  />
+                );
+              })}
+              {/* Pulsing gold ring around the Jiban Bima node (the gap) */}
+              <circle
+                cx={60}
+                cy={238}
+                r={34}
+                fill="none"
+                stroke="#fbbf24"
+                strokeWidth={2}
+                pointerEvents="none"
+                className="hub-gap-ring"
+              />
+              {/* Nodes */}
+              {HUB_NODES.map((n) => {
+                const c = hubCentre(n.id);
+                const isSel = selected === n.id;
+                const isFoc = focused === n.id;
+                return (
+                  <g
+                    key={n.id}
+                    tabIndex={dimmed(n.id) ? -1 : 0}
+                    role="button"
+                    aria-label={bn ? n.titleBn : n.titleEn}
+                    aria-pressed={isSel}
+                    opacity={dimmed(n.id) ? 0.14 : 1}
+                    style={{ cursor: dimmed(n.id) ? 'default' : 'pointer', pointerEvents: dimmed(n.id) ? 'none' : 'auto' }}
+                    onClick={() => setSelected(n.id)}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        setSelected(n.id);
+                      }
+                    }}
+                    onFocus={() => setFocused(n.id)}
+                    onBlur={() => setFocused((f) => (f === n.id ? null : f))}
+                  >
+                    <rect
+                      x={n.x}
+                      y={n.y}
+                      width={n.w}
+                      height={n.h}
+                      rx={10}
+                      fill="#101d38"
+                      stroke={isSel || isFoc ? '#60a5fa' : '#33477a'}
+                      strokeWidth={isSel || isFoc ? 2.2 : 1}
+                    />
+                    <text
+                      x={c.x}
+                      y={c.y - 4}
+                      textAnchor="middle"
+                      fontSize={12.5}
+                      fontWeight={600}
+                      fill="#f1f5f9"
+                    >
+                      {bn ? n.titleBn : n.titleEn}
+                    </text>
+                    <text
+                      x={c.x}
+                      y={c.y + 14}
+                      textAnchor="middle"
+                      fontSize={10.5}
+                      fill={n.gap ? '#fbbf24' : '#a8b3c7'}
+                    >
+                      {bn ? n.subBn : n.subEn}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* Right detail panel — stacks below the graph on phones */}
+          <div aria-live="polite" className="shrink-0 border-t border-white/10 p-4 lg:w-[240px] lg:border-l lg:border-t-0">
+            <h4 className="font-semibold">{active.title}</h4>
+            {active.lines.filter(Boolean).map((line) => (
+              <p key={line} className="mt-1.5 text-sm leading-relaxed text-[#a8b3c7]">
+                {line}
+              </p>
+            ))}
+            {/* Fixed 72% readiness ring + static rows (artifact: shown for every node) */}
+            <div className="mt-4">
+              <PanelRing bn={bn} />
+            </div>
+            <p className="mt-4 flex gap-2 text-sm leading-relaxed">
+              <span aria-hidden className="text-amber-400">⚠</span>
+              <span>
+                {bn
+                  ? 'বাকি: জীবন বীমার পলিসির কপি আপলোড করলে প্রস্তুতি ৮৪% হবে।'
+                  : 'Missing: upload the Jiban Bima policy copy to reach 84% readiness.'}
+              </span>
+            </p>
+            <p className="mt-2 flex gap-2 text-sm leading-relaxed">
+              <span aria-hidden className="text-emerald-400">✓</span>
+              <span>
+                {bn
+                  ? 'খতিয়ান + মিউটেশন যুক্ত। তানভীর দেখতে পারে, ডাউনলোড নয়।'
+                  : 'Khatian + mutation linked. Tanvir can view, not download.'}
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">
+          {bn ? 'ম্যাপে যেকোনো নোডে চাপ দিন — ডানদিকে বিস্তারিত দেখাবে।' : 'Tap any node — details appear on the side.'}
         </p>
         <button type="button" onClick={onOpenLiveMap} className="btn-primary !px-3 !py-1.5 text-xs">
-          {lang === 'bn' ? 'লাইভ ম্যাপ খুলুন' : 'Open the live map'}
+          {bn ? 'লাইভ ম্যাপ খুলুন' : 'Open the live map'}
         </button>
       </div>
     </div>

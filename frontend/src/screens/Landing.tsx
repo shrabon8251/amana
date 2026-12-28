@@ -245,11 +245,10 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* 3. Evidence Map preview */}
+      {/* 3. Evidence Map preview — the hub card is itself the dark navy
+          card, so no white .card wrapper around it. */}
       <section id="map" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-12 sm:px-6">
-        <div className="card p-5 sm:p-6">
-          <MapPreview onOpenLiveMap={() => enterDemoAsOwner('map')} />
-        </div>
+        <MapPreview onOpenLiveMap={() => enterDemoAsOwner('map')} />
       </section>
 
       {/* 4. Readiness + Permission */}

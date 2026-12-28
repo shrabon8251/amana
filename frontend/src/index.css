@@ -75,6 +75,42 @@
   }
 }
 
+/* AMANA — hub map preview (landing): animated dashed edges + pulsing
+   gap ring (artifact values: dasharray 5 5, 1.2s to dashoffset -20;
+   ring 1.8s, scale 0.92→1.12, opacity 0.9→0). Only the two gap-chain
+   edges animate; nodes stay put — the preview is a still card, not
+   the hero background. */
+.hub-edge-animated {
+  stroke-dasharray: 5 5;
+  animation: hub-dash 1.2s linear infinite;
+}
+@keyframes hub-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.hub-gap-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hub-gap-ring 1.8s ease-out infinite;
+}
+@keyframes hub-gap-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-edge-animated,
+  .hub-gap-ring {
+    animation: none;
+  }
+}
+
 /* AMANA — hero background map readability shade (matches the artifact).
    Desktop: hero colour left-to-right, fading to transparent at 55%;
    below lg: top-to-bottom, transparent at 60%. Opacity 0.85. */
