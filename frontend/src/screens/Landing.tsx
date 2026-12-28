@@ -86,7 +86,7 @@ const FAQS = [
 ];
 
 export default function Landing() {
-  const { lang, navigate, setMode, startTour } = useApp();
+  const { lang, navigate, setMode, startTour, enterDemoAsOwner } = useApp();
   const enterDemo = () => {
     setMode('demo');
     navigate('signin');
@@ -245,14 +245,14 @@ export default function Landing() {
       {/* 3. Evidence Map preview */}
       <section id="map" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-12 sm:px-6">
         <div className="card p-5 sm:p-6">
-          <MapPreview onEnterDemo={enterDemo} />
+          <MapPreview onOpenLiveMap={() => enterDemoAsOwner('map')} />
         </div>
       </section>
 
       {/* 4. Readiness + Permission */}
       <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-12 sm:px-6 lg:grid-cols-2">
         <div id="readiness" className="card scroll-mt-20 p-5 sm:p-6">
-          <ReadinessPreview onEnterDemo={enterDemo} />
+          <ReadinessPreview onFix={() => enterDemoAsOwner('readiness')} />
         </div>
         <div id="permission" className="card scroll-mt-20 p-5 sm:p-6">
           <PermissionPreview />
@@ -265,7 +265,10 @@ export default function Landing() {
           <ActionPreview />
         </div>
         <div id="ai" className="card scroll-mt-20 p-5 sm:p-6">
-          <AiPreview onEnterDemo={enterDemo} />
+          <AiPreview
+            onOpenSource={(recordId) => enterDemoAsOwner('records', { recordId })}
+            onAsk={() => enterDemoAsOwner('ai')}
+          />
         </div>
       </section>
 
@@ -338,7 +341,7 @@ export default function Landing() {
           ))}
           <button
             type="button"
-            onClick={enterDemo}
+            onClick={() => enterDemoAsOwner('family', { tab: 'permissions' })}
             className="card p-5 text-left ring-1 ring-[#f59e0b]/50 transition hover:shadow-md"
           >
             <h3 className="font-semibold">{lang === 'bn' ? 'কে কী দেখতে পারে' : 'Who may see what'}</h3>
@@ -376,7 +379,7 @@ export default function Landing() {
             </table>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" onClick={enterDemo} className="btn-gold">
+            <button type="button" onClick={() => enterDemoAsOwner('dashboard')} className="btn-gold">
               {lang === 'bn' ? 'ডেমোতে দেখুন' : 'See it in Demo Mode'}
             </button>
             <button type="button" onClick={enterLive} className="btn-primary">

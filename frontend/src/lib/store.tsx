@@ -90,6 +90,10 @@ interface AppState {
   nextTourStep: () => void;
   prevTourStep: () => void;
   endTour: () => void;
+  /** Enter Demo as the owner and land directly on the given screen.
+   *  Landing buttons that promise a destination (live map, Fix, a source
+   *  record) use this instead of the sign-in screen. */
+  enterDemoAsOwner: (screen: Screen, params?: NavParams) => void;
   // Demo welcome modal, shown once after a Demo OTP sign-in.
   showOnboarding: boolean;
   setShowOnboarding: (show: boolean) => void;
@@ -256,31 +260,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setParams({});
   }, [endTour]);
 
+  /** Sign in as the Demo owner — the same OTP-verified path the guided
+   *  tour uses. Landing buttons that promise a destination inside the
+   *  demo share this helper so they land there, not on sign-in. */
+  const signInAsDemoOwner = useCallback(async () => {
+    const demoApi = demoApiRef.current;
+    if (!demoApi) return;
+    if (mode !== 'demo') {
+      setModeState('demo');
+      localStorage.setItem('amana.mode', JSON.stringify('demo'));
+    }
+    try {
+      const { user: owner, token } = await demoApi.verifyOtp(DEMO_OWNER_ID, DEMO_OTP);
+      signIn(owner, token);
+    } catch {
+      demoApi.setActor(DEMO_OWNER_ID);
+      const owner = await demoApi.getProfile();
+      signIn(owner, `demo-${owner.id}`);
+    }
+  }, [mode, signIn]);
+
+  /** Enter Demo as the owner and land directly on the given screen. */
+  const enterDemoAsOwner = useCallback(
+    (next: Screen, nextParams: NavParams = {}) => {
+      void signInAsDemoOwner().then(() => {
+        endTour();
+        navigate(next, nextParams);
+      });
+    },
+    [signInAsDemoOwner, endTour, navigate],
+  );
+
   /** Start the guided 5-minute demo tour. The tour always runs on Demo:
    *  from Live it switches to Demo and signs in as the owner; from the
    *  landing page it enters Demo as the owner. */
   const startTour = useCallback(() => {
-    const demoApi = demoApiRef.current;
-    if (!demoApi) return;
-    const enterAsOwner = async () => {
-      if (mode !== 'demo') {
-        setModeState('demo');
-        localStorage.setItem('amana.mode', JSON.stringify('demo'));
-      }
-      try {
-        const { user: owner, token } = await demoApi.verifyOtp(DEMO_OWNER_ID, DEMO_OTP);
-        signIn(owner, token);
-      } catch {
-        demoApi.setActor(DEMO_OWNER_ID);
-        const owner = await demoApi.getProfile();
-        signIn(owner, `demo-${owner.id}`);
-      }
+    void signInAsDemoOwner().then(() => {
       setTourStep(0);
       setTourActive(true);
       navigate(TOUR_STEPS[0].screen);
-    };
-    void enterAsOwner();
-  }, [mode, navigate, signIn]);
+    });
+  }, [signInAsDemoOwner, navigate]);
 
   const nextTourStep = useCallback(() => {
     setTourStep((step) => {
@@ -331,6 +351,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     nextTourStep,
     prevTourStep,
     endTour,
+    enterDemoAsOwner,
     showOnboarding,
     setShowOnboarding,
     denial,

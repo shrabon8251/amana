@@ -2,35 +2,41 @@
 // exactly as in the live app — they are staged copy, not live reads.
 // The in-app screens (Dashboard, Records, Family, …) always read live
 // data; do not "fix" these previews to match the demo database.
+// The Evidence Map preview is the one exception to "hardcoded": it renders
+// the real React Flow graph over the demo seed (demo-data.ts) so the
+// landing shows a map, not a tag cloud. It is still staged preview
+// content — the live map screen reads the signed-in user's own data.
 
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
+import { statusLabel } from '../lib/i18n';
 import ReadinessRing from './ReadinessRing';
+import EvidenceMapGraph from './EvidenceMapGraph';
+import type { MapData } from './EvidenceMapGraph';
+import { DEMO_DOCUMENTS, DEMO_MEMBERS, DEMO_PERMISSIONS, DEMO_RECORDS } from '../lib/demo-data';
+import type { Record as AmanaRecord } from '../lib/types';
 
 // ---------------------------------------------------------------------------
-// Evidence Map preview — 12 tappable nodes, Gaps only toggle.
+// Evidence Map preview — the real graph (read-only, embedded) over the
+// demo family seed, with the Gaps only toggle. Node tap shows the detail
+// line below; "Open the live map" enters Demo as the owner on the map.
+// The owner sees every record, so no node is locked here.
 // ---------------------------------------------------------------------------
 
-const MAP_NODES: { id: string; label: string; kind: 'category' | 'record' | 'evidence' | 'person'; gap?: boolean; locked?: boolean; detail: string }[] = [
-  { id: 'n1', label: 'Land & Property', kind: 'category', detail: 'Category — khatian, mutation, deed.' },
-  { id: 'n2', label: 'Savar plot — 8.5 decimal', kind: 'record', detail: 'Record — deed attached, mutation evidence missing.' },
-  { id: 'n3', label: 'Deed PDF', kind: 'evidence', detail: 'Evidence — registered deed scan (8841/2019).' },
-  { id: 'n4', label: 'Mutation — missing', kind: 'evidence', gap: true, detail: 'Gap — mutation evidence has not been attached. This lowers the readiness score.' },
-  { id: 'n5', label: 'Sharmin', kind: 'person', detail: 'Sharmin Rahman — VIEW + DOWNLOAD on the Savar plot.' },
-  { id: 'n6', label: 'Insurance', kind: 'category', detail: 'Category — Jiban Bima, health cover.' },
-  { id: 'n7', label: 'Jiban Bima policy', kind: 'record', detail: 'Record — policy ••••5562, sum assured ৳10,00,000.' },
-  { id: 'n8', label: 'Policy document', kind: 'evidence', detail: 'Evidence — policy bond, expiry tracked.' },
-  { id: 'n9', label: 'Tanvir — locked', kind: 'person', locked: true, detail: 'Locked — Tanvir has no grant on this record. The server blocks the open.' },
-  { id: 'n10', label: 'Financial', kind: 'category', detail: 'Category — bank, DPS, reference only.' },
-  { id: 'n11', label: 'DPS — reference only', kind: 'record', detail: 'Record — DPS ••••77, ৳10,000/month. Reference only, never passwords.' },
-  { id: 'n12', label: 'Nasrin (emergency)', kind: 'person', detail: 'Nasrin Akter — emergency contact. Gets notified, not documents.' },
-];
+const MAP_DATA: MapData = {
+  records: DEMO_RECORDS,
+  documents: DEMO_DOCUMENTS,
+  permissions: DEMO_PERMISSIONS,
+  members: DEMO_MEMBERS,
+};
 
-export function MapPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
+export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
   const { lang } = useApp();
   const [gapsOnly, setGapsOnly] = useState(false);
-  const [selected, setSelected] = useState(MAP_NODES[3]);
-  const shown = gapsOnly ? MAP_NODES.filter((n) => n.gap) : MAP_NODES;
+  const [selected, setSelected] = useState<AmanaRecord | null>(
+    DEMO_RECORDS.find((r) => r.id === 'rec-savar-plot') ?? null,
+  );
+  const [lockedNote, setLockedNote] = useState(false);
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
@@ -42,42 +48,46 @@ export function MapPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
           {lang === 'bn' ? 'শুধু ফাঁক' : 'Gaps only'}
         </label>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {shown.map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            onClick={() => setSelected(n)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              selected.id === n.id
-                ? 'border-[#2457d6] bg-[#dfe9ff] text-[#2457d6] dark:bg-[#1b3268] dark:text-[#93c5fd]'
-                : n.gap
-                  ? 'animate-pulse border-[#f59e0b] bg-[#fef3c7] text-[#92400e]'
-                  : n.locked
-                    ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-500/50 dark:bg-red-900/20 dark:text-red-300'
-                    : n.kind === 'category'
-                      ? 'border-[#f59e0b]/60 bg-[#fef3c7]/60 text-[#92400e]'
-                      : n.kind === 'person'
-                        ? 'border-[#93c5fd] bg-[#dbeafe] text-[#1e3a8a] dark:bg-[#1b3268] dark:text-[#dbeafe]'
-                        : 'border-[#d7deea] bg-white text-[#172033] dark:border-slate-600 dark:bg-[#121c31] dark:text-[#f1f5f9]'
-            }`}
-          >
-            {n.label}
-          </button>
-        ))}
-      </div>
+      <EvidenceMapGraph
+        data={MAP_DATA}
+        gapsOnly={gapsOnly}
+        height={420}
+        compact
+        onSelect={(rec) => {
+          setSelected(rec);
+          setLockedNote(false);
+        }}
+        onLocked={(rec) => {
+          setSelected(rec);
+          setLockedNote(true);
+        }}
+      />
       <p className="mt-3 text-xs text-[#52627a] dark:text-[#a8b3c7]">
         <span className="mr-3">● {lang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</span>
         <span className="mr-3">● {lang === 'bn' ? 'রেকর্ড-প্রমাণ' : 'Record-evidence'}</span>
-        <span className="mr-3 text-amber-600">● {lang === 'bn' ? 'ফাঁক' : 'Gap'}</span>
-        <span className="text-red-600">● {lang === 'bn' ? 'লক করা' : 'Locked'}</span>
+        <span className="text-amber-600">● {lang === 'bn' ? 'ফাঁক' : 'Gap'}</span>
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f5f7fb] px-4 py-3 dark:bg-[#16233f]">
         <p className="text-sm">
-          <span className="font-semibold">{selected.label}</span>
-          <span className="text-[#52627a] dark:text-[#a8b3c7]"> — {selected.detail}</span>
+          {selected ? (
+            <>
+              <span className="font-semibold">{selected.title}</span>
+              <span className="text-[#52627a] dark:text-[#a8b3c7]">
+                {' — '}
+                {lockedNote
+                  ? lang === 'bn'
+                    ? 'লক করা রেকর্ড — সার্ভার খোলা আটকে দেয়।'
+                    : 'Locked record — the server blocks the open.'
+                  : `${selected.reference ?? selected.description ?? ''} · ${statusLabel(lang, selected.status)}`}
+              </span>
+            </>
+          ) : (
+            <span className="text-[#52627a] dark:text-[#a8b3c7]">
+              {lang === 'bn' ? 'ম্যাপে যেকোনো রেকর্ডে চাপ দিন।' : 'Tap any record on the map.'}
+            </span>
+          )}
         </p>
-        <button type="button" onClick={onEnterDemo} className="btn-primary !px-3 !py-1.5 text-xs">
+        <button type="button" onClick={onOpenLiveMap} className="btn-primary !px-3 !py-1.5 text-xs">
           {lang === 'bn' ? 'লাইভ ম্যাপ খুলুন' : 'Open the live map'}
         </button>
       </div>
@@ -89,7 +99,7 @@ export function MapPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
 // Readiness preview — hardcoded 72/100 (illustration, not a live score).
 // ---------------------------------------------------------------------------
 
-export function ReadinessPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
+export function ReadinessPreview({ onFix }: { onFix: () => void }) {
   const { lang } = useApp();
   const parts = [
     { labelEn: 'Records complete', labelBn: 'রেকর্ড সম্পূর্ণ', got: 30, total: 40 },
@@ -126,7 +136,7 @@ export function ReadinessPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
           {reasons.map((r) => (
             <p key={r} className="flex items-center justify-between gap-2 text-xs">
               <span className="text-[#52627a] dark:text-[#a8b3c7]">• {r}</span>
-              <button type="button" onClick={onEnterDemo} className="shrink-0 font-semibold text-[#2457d6] hover:underline dark:text-[#93c5fd]">
+              <button type="button" onClick={onFix} className="shrink-0 font-semibold text-[#2457d6] hover:underline dark:text-[#93c5fd]">
                 Fix
               </button>
             </p>
@@ -158,7 +168,7 @@ export function PermissionPreview() {
     <div>
       <h3 className="text-lg font-semibold">{lang === 'bn' ? 'কে কী দেখতে পারে' : 'Who may see what'}</h3>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[440px] text-left text-sm">
           <thead>
             <tr className="text-xs uppercase tracking-wide text-[#52627a] dark:text-[#a8b3c7]">
               <th className="pb-2 pr-2 font-semibold">{lang === 'bn' ? 'রেকর্ড' : 'Record'}</th>
@@ -265,13 +275,14 @@ export function ActionPreview() {
 // AI Assistant preview — 3 questions cycling, with a source chip.
 // ---------------------------------------------------------------------------
 
-const AI_QA: { qEn: string; qBn: string; aEn: string; aBn: string; source?: string }[] = [
+const AI_QA: { qEn: string; qBn: string; aEn: string; aBn: string; source?: string; sourceId?: string }[] = [
   {
     qEn: 'Where is the land document?',
     qBn: 'জমির দলিল কোথায় আছে?',
     aEn: 'The Savar plot deed is attached in the vault; mutation evidence is still missing.',
     aBn: 'সাভার প্লটের দলিল ভল্টে সংযুক্ত আছে; মিউটেশনের প্রমাণ এখনো বাকি।',
     source: 'Savar plot — 8.5 decimal',
+    sourceId: 'rec-savar-plot',
   },
   {
     qEn: 'Who can see the Jiban Bima policy?',
@@ -279,6 +290,7 @@ const AI_QA: { qEn: string; qBn: string; aEn: string; aBn: string; source?: stri
     aEn: 'Sharmin and Tanvir hold VIEW; Nasrin has no grant on it.',
     aBn: 'শারমিন ও তানভীরের VIEW আছে; নাসরিনের এই রেকর্ডে অনুমতি নেই।',
     source: 'Jiban Bima life policy',
+    sourceId: 'rec-jiban',
   },
   {
     qEn: 'What is the bank password?',
@@ -288,7 +300,15 @@ const AI_QA: { qEn: string; qBn: string; aEn: string; aBn: string; source?: stri
   },
 ];
 
-export function AiPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
+export function AiPreview({
+  onOpenSource,
+  onAsk,
+}: {
+  /** Source chip: open that record in the demo. */
+  onOpenSource: (recordId: string) => void;
+  /** Ask arrow: open the AI Assistant in the demo. */
+  onAsk: () => void;
+}) {
   const { lang } = useApp();
   const [idx, setIdx] = useState(0);
   useEffect(() => {
@@ -318,10 +338,10 @@ export function AiPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
       <div className="mt-3 rounded-xl bg-[#f5f7fb] p-3 dark:bg-[#16233f]">
         <p className="text-sm font-medium">{lang === 'bn' ? qa.qBn : qa.qEn}</p>
         <p className="mt-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">{lang === 'bn' ? qa.aBn : qa.aEn}</p>
-        {qa.source ? (
+        {qa.source && qa.sourceId ? (
           <button
             type="button"
-            onClick={onEnterDemo}
+            onClick={() => onOpenSource(qa.sourceId as string)}
             className="chip mt-2 bg-[#dfe9ff] text-[#2457d6] hover:underline dark:bg-[#1b3268] dark:text-[#93c5fd]"
           >
             {lang === 'bn' ? 'উৎস: ' : 'Source: '}
@@ -338,7 +358,7 @@ export function AiPreview({ onEnterDemo }: { onEnterDemo: () => void }) {
           <span aria-hidden>🎤</span>
           <span className="flex-1">{lang === 'bn' ? 'বাংলায় বা ইংরেজিতে জিজ্ঞেস করুন…' : 'Ask in Bangla or English…'}</span>
         </div>
-        <button type="button" onClick={onEnterDemo} className="btn-primary !px-4 !py-2" aria-label="Ask">
+        <button type="button" onClick={onAsk} className="btn-primary !px-4 !py-2" aria-label="Ask">
           →
         </button>
       </div>

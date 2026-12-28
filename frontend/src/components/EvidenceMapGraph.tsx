@@ -130,12 +130,18 @@ export default function EvidenceMapGraph({
   gapsOnly,
   onSelect,
   onLocked,
+  height = 560,
+  compact = false,
 }: {
   data: MapData;
   category?: string;
   gapsOnly: boolean;
   onSelect: (record: AmanaRecord) => void;
   onLocked: (record: AmanaRecord) => void;
+  /** Preview height in px (full screen uses 560). */
+  height?: number;
+  /** Embedded preview: hides the pan/zoom controls and MiniMap. */
+  compact?: boolean;
 }) {
   const { lang } = useApp();
   const isMobile = useIsMobile();
@@ -335,7 +341,10 @@ export default function EvidenceMapGraph({
   }
 
   return (
-    <div className="relative h-[560px] overflow-hidden rounded-[20px] border border-[#d7deea] bg-white dark:border-slate-700/60 dark:bg-[#121c31]">
+    <div
+      className="relative overflow-hidden rounded-[20px] border border-[#d7deea] bg-white dark:border-slate-700/60 dark:bg-[#121c31]"
+      style={{ height }}
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -351,23 +360,25 @@ export default function EvidenceMapGraph({
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
-        <Controls position="bottom-left" />
+        {!compact && <Controls position="bottom-left" />}
         <div className="absolute right-3 top-3 z-10 hidden rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold shadow dark:bg-[#16233f]/90 lg:block">
           {lang === 'bn'
             ? `${visibleCount}টি রেকর্ড · ${gapCount}টি ফাঁক`
             : `${visibleCount} records · ${gapCount} gaps`}
         </div>
-        <div className="hidden lg:block">
-          <MiniMap
-            position="bottom-right"
-            nodeColor={(n) => {
-              if (n.type === 'record') return (n.data as NodeData).gap ? '#f59e0b' : '#60a5fa';
-              if (n.type === 'category') return '#f59e0b';
-              if (n.type === 'person') return '#60a5fa';
-              return '#94a3b8';
-            }}
-          />
-        </div>
+        {!compact && (
+          <div className="hidden lg:block">
+            <MiniMap
+              position="bottom-right"
+              nodeColor={(n) => {
+                if (n.type === 'record') return (n.data as NodeData).gap ? '#f59e0b' : '#60a5fa';
+                if (n.type === 'category') return '#f59e0b';
+                if (n.type === 'person') return '#60a5fa';
+                return '#94a3b8';
+              }}
+            />
+          </div>
+        )}
       </ReactFlow>
     </div>
   );
