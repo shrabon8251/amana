@@ -1,19 +1,24 @@
-// AMANA — Evidence Map screen (F2, UC-04).
-// Desktop: category → record → evidence → people columns with a MiniMap
-// and a Gaps-only filter. Phone: vertical tree. Tapping a record node
-// opens it; records the user may not see never appear here.
+// AMANA — Evidence Map screen.
+// Intro, filters (All + 7 category pills + "Gaps only" checkbox), actor
+// name at right, React Flow graph (desktop) / vertical tree (phone),
+// empty states, footer hint. Tapping a record opens it; a locked node
+// triggers the server denial modal.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
 import { t, categoryLabel } from '../lib/i18n';
-import EvidenceMapGraph, { MapData } from '../components/EvidenceMapGraph';
-import { Record } from '../lib/types';
+import { Spinner, EmptyState } from '../components/bits';
+import EvidenceMapGraph from '../components/EvidenceMapGraph';
+import type { MapData } from '../components/EvidenceMapGraph';
+import type { Record } from '../lib/types';
+import { ApiError } from '../lib/types';
+import { RECORD_CATEGORIES } from '../lib/types';
 
 export default function EvidenceMap() {
-  const { api, lang, navigate, toast } = useApp();
+  const { api, lang, navigate, toast, user, openDenial } = useApp();
   const [data, setData] = useState<MapData | null>(null);
   const [gapsOnly, setGapsOnly] = useState(false);
-  const [category, setCategory] = useState<string>('ALL');
+  const [category, setCategory] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,111 +41,107 @@ export default function EvidenceMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
-  const filtered = useMemo(() => {
-    if (!data) return null;
-    if (category === 'ALL') return data;
-    return {
-      ...data,
-      records: data.records.filter((r) => r.category === category),
-    };
-  }, [data, category]);
+  if (loading) return <Spinner />;
+  if (!data) return null;
 
-  if (loading) return <p className="text-sm text-slate-500">{t(lang, 'loading')}</p>;
-  if (!filtered) return null;
-
-  const gapCount = filtered.records.filter(
-    (r: Record) => !filtered.documents.some((d) => d.recordId === r.id),
+  const gapCount = data.records.filter(
+    (r: Record) =>
+      !r.locked &&
+      (data.documents.filter((d) => d.recordId === r.id).length === 0 || r.status !== 'COMPLETE'),
   ).length;
+
+  const onSelect = (rec: Record) => {
+    navigate('records', { recordId: rec.id });
+  };
+
+  const onLocked = async (rec: Record) => {
+    try {
+      await api.getRecord(rec.id);
+      navigate('records', { recordId: rec.id });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        openDenial({ recordId: rec.id, recordTitle: 'Locked record', message: e.message });
+      } else {
+        toast(e instanceof Error ? e.message : 'Load failed.', 'error');
+      }
+    }
+  };
+
+  const visibleFiltered = (category ? data.records.filter((r) => r.category === category) : data.records).filter(
+    (r) => !gapsOnly || (!r.locked && (data.documents.filter((d) => d.recordId === r.id).length === 0 || r.status !== 'COMPLETE')),
+  );
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t(lang, 'navMap')}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-bold">{t(lang, 'navMap')}</h1>
+          <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
             {lang === 'bn'
-              ? 'সম্পদ → প্রমাণ → মানুষ। শুধু আপনার দেখার অনুমতি আছে এমন রেকর্ডই এখানে আসে।'
-              : 'Asset → evidence → people. Only records you are allowed to see appear here.'}
+              ? 'ক্যাটাগরি → রেকর্ড → প্রমাণ → মানুষ। ঝাপসা হলুদ নোড মানেই ফাঁক। লক করা নোডে চাপ দিলে সার্ভার নিজেই আটকে দেবে — লাইভ চেষ্টা করে দেখুন।'
+              : 'Category → record → evidence → people. Pulsing amber = a gap. Tap a locked node and the server itself will block you — try it live.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select className="input !w-auto" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="ALL">{lang === 'bn' ? 'সব ক্যাটাগরি' : 'All categories'}</option>
-            {Array.from(new Set(filtered.records.map((r) => r.category))).map((c) => (
-              <option key={c} value={c}>
-                {categoryLabel(lang, c)}
-              </option>
-            ))}
-          </select>
+        <span className="text-sm font-medium text-[#52627a] dark:text-[#a8b3c7]">{user?.name}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setCategory(undefined)}
+          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+            category === undefined ? 'bg-[#2457d6] text-white dark:bg-[#60a5fa] dark:text-[#0b1120]' : 'bg-slate-100 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200'
+          }`}
+        >
+          {t(lang, 'allRecords')}
+        </button>
+        {RECORD_CATEGORIES.map((c) => (
           <button
-            onClick={() => setGapsOnly((v) => !v)}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-              gapsOnly ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            key={c}
+            type="button"
+            onClick={() => setCategory(category === c ? undefined : c)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+              category === c ? 'bg-[#2457d6] text-white dark:bg-[#60a5fa] dark:text-[#0b1120]' : 'bg-slate-100 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200'
             }`}
           >
-            ⚠ {t(lang, 'gapsOnly')} ({gapCount})
+            {categoryLabel(lang, c)}
           </button>
-        </div>
+        ))}
+        <label className="ml-1 flex cursor-pointer items-center gap-1.5 text-sm font-medium">
+          <input type="checkbox" checked={gapsOnly} onChange={(e) => setGapsOnly(e.target.checked)} />
+          {t(lang, 'gapsOnly')} ({gapCount})
+        </label>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-4">
-        <div className="card p-4 lg:col-span-3">
-          <EvidenceMapGraph
-            data={filtered}
-            gapsOnly={gapsOnly}
-            lang={lang}
-            onSelect={(id) => navigate('record', { recordId: id })}
-          />
-        </div>
-
-        {/* MiniMap + legend */}
-        <div className="space-y-4">
-          <div className="card p-4">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">MiniMap</p>
-            <div className="relative mt-3 h-32 overflow-hidden rounded-xl bg-slate-100 dark:bg-navy-800">
-              {filtered.records.map((r, i) => {
-                const hasEvidence = filtered.documents.some((d) => d.recordId === r.id);
-                return (
-                  <button
-                    key={r.id}
-                    onClick={() => navigate('record', { recordId: r.id })}
-                    className={`absolute h-3 w-3 rounded-full ${
-                      hasEvidence ? 'bg-green-500' : 'bg-amber-500'
-                    }`}
-                    style={{
-                      left: `${8 + ((i * 37) % 84)}%`,
-                      top: `${12 + ((i * 53) % 68)}%`,
-                    }}
-                    title={r.title}
-                  />
-                );
-              })}
-              <span className="absolute bottom-2 right-2 rounded bg-white/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-navy-950/80 dark:text-slate-300">
-                {filtered.records.length} records
-              </span>
-            </div>
-            <div className="mt-3 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <p><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-green-500" /> {lang === 'bn' ? 'প্রমাণ আছে' : 'Has evidence'}</p>
-              <p><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-amber-500" /> {lang === 'bn' ? 'প্রমাণ বাকি (ফাঁক)' : 'Missing evidence (gap)'}</p>
-              <p><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-slate-400" /> {lang === 'bn' ? 'ক্যাটাগরি / মানুষ' : 'Category / person'}</p>
-            </div>
-          </div>
-          <div className="card p-4">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              {lang === 'bn' ? 'কীভাবে পড়বেন' : 'How to read it'}
-            </p>
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              <li>{lang === 'bn' ? 'বাম থেকে ডানে: ক্যাটাগরি → রেকর্ড → প্রমাণ → মানুষ।' : 'Left to right: category → record → evidence → people.'}</li>
-              <li>{lang === 'bn' ? 'ছেদযুক্ত সীমানা মানে প্রমাণ বাকি।' : 'A dashed outline means evidence is missing.'}</li>
-              <li>{lang === 'bn' ? 'নোডে ট্যাপ করলে রেকর্ডটি খুলবে।' : 'Tap a node to open the record.'}</li>
-              <li>{lang === 'bn' ? 'অনুমতি নেই এমন রেকর্ড এখানে দেখায় না।' : 'Records without your permission never appear here.'}</li>
-            </ul>
-          </div>
-          <button onClick={() => navigate('record-new')} className="btn-primary w-full">
-            + {t(lang, 'addRecord')}
+      {data.records.length === 0 ? (
+        <EmptyState>
+          {lang === 'bn'
+            ? 'এখনো কোনো রেকর্ড নেই। প্রথম রেকর্ড যোগ করলেই মানচিত্র নিজে থেকে তৈরি হবে।'
+            : 'No records yet. Add your first record and the map builds itself.'}
+          <br />
+          <button type="button" onClick={() => navigate('records')} className="btn-primary mt-3">
+            {t(lang, 'addRecord')}
           </button>
-        </div>
-      </div>
+        </EmptyState>
+      ) : gapsOnly && visibleFiltered.length === 0 ? (
+        <EmptyState>
+          {lang === 'bn'
+            ? 'এই ফিল্টারে কোনো ফাঁক নেই — এখানকার প্রতিটি রেকর্ডে প্রমাণ আছে।'
+            : 'No gaps under this filter — every record here has evidence.'}
+          <br />
+          <button type="button" onClick={() => setGapsOnly(false)} className="btn-ghost mt-3">
+            {lang === 'bn' ? 'সব রেকর্ড দেখান' : 'Show all records'}
+          </button>
+        </EmptyState>
+      ) : (
+        <EvidenceMapGraph data={data} category={category} gapsOnly={gapsOnly} onSelect={onSelect} onLocked={(r) => void onLocked(r)} />
+      )}
+
+      <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">
+        {lang === 'bn'
+          ? 'টেনে সরান, পিঞ্চ করে জুম করুন। রেকর্ডে চাপ দিলে সেটি খোলে — অনুমতি না থাকলে সার্ভার খোলা আটকে দেয় এবং অডিট ট্রেইলে লেখে।'
+          : 'Drag to pan, pinch to zoom. Tapping a record opens it — without a grant, the server denies the open and writes it to the audit trail.'}
+      </p>
     </div>
   );
 }

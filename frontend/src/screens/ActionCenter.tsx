@@ -1,28 +1,41 @@
-// AMANA — Action Center (F8, UC-08, UC-15).
-// Scenario checklists: owner unavailable / hospitalisation / death.
-// Each task has an assignee, a status and notes. Completing a task
-// updates progress for everyone.
+// AMANA — Action Center.
+// "'What do we do next?' — scenario checklists with assignees and
+// progress. Guidance, not a substitute for legal or financial advice."
+// Scenario tabs default Hospitalisation. Progress card "Progress —
+// {done}/{total} done" + % bar. Task cards: numbered title (struck
+// through when done), detail, status chip, Due chip, assignee avatar +
+// select, "Start" (todo→doing), round check toggles done↔todo, delete.
+// "+ Add task" modal. Empty scenario → "Create template checklist".
+// Add / delete / template-load are Demo-only until the contract gains
+// endpoints — in Live mode they fail with a clear 501 message.
 
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
 import { t } from '../lib/i18n';
-import { Checklist, ScenarioId, TaskStatus } from '../lib/types';
+import { Avatar, EmptyState, Modal, Spinner } from '../components/bits';
+import type { Checklist, FamilyMember, ScenarioId, TaskStatus } from '../lib/types';
 
 const SCENARIOS: ScenarioId[] = ['UNAVAILABLE', 'HOSPITAL', 'DEATH'];
 
 export default function ActionCenter() {
   const { api, lang, params, toast } = useApp();
   const [scenarios, setScenarios] = useState<Awaited<ReturnType<typeof api.listScenarios>>>([]);
-  const [active, setActive] = useState<ScenarioId>(
-    (params.scenarioId as ScenarioId) ?? 'UNAVAILABLE',
-  );
+  const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [active, setActive] = useState<ScenarioId>((params.scenarioId as ScenarioId) ?? 'HOSPITAL');
   const [checklist, setChecklist] = useState<Checklist | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDetail, setNewDetail] = useState('');
+  const [newAssignee, setNewAssignee] = useState('');
+  const [newDue, setNewDue] = useState('');
 
   useEffect(() => {
-    api
-      .listScenarios()
-      .then(setScenarios)
+    Promise.all([api.listScenarios(), api.listFamily()])
+      .then(([s, m]) => {
+        setScenarios(s);
+        setMembers(m);
+      })
       .catch((e) => toast(e instanceof Error ? e.message : 'Load failed.', 'error'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
@@ -41,32 +54,96 @@ export default function ActionCenter() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, active]);
 
-  const cycleStatus = async (taskId: string, current: TaskStatus) => {
-    const next: TaskStatus = current === 'TODO' ? 'DOING' : current === 'DOING' ? 'DONE' : 'TODO';
+  const update = async (taskId: string, patch: { status?: TaskStatus; assigneeId?: string }) => {
     try {
-      const updated = await api.updateTask(active, taskId, { status: next });
+      const updated = await api.updateTask(active, taskId, patch);
       setChecklist(updated);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Update failed.', 'error');
     }
   };
 
+  const addTask = async () => {
+    if (!newTitle.trim()) {
+      toast(lang === 'bn' ? 'কাজের নাম দিন।' : 'Give the task a title.', 'error');
+      return;
+    }
+    try {
+      const updated = await api.createTask(active, {
+        titleEn: newTitle.trim(),
+        titleBn: newTitle.trim(),
+        detailEn: newDetail.trim(),
+        detailBn: newDetail.trim(),
+        assigneeId: newAssignee || undefined,
+        dueDate: newDue || undefined,
+      });
+      setChecklist(updated);
+      setShowAdd(false);
+      setNewTitle('');
+      setNewDetail('');
+      setNewAssignee('');
+      setNewDue('');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Add failed.', 'error');
+    }
+  };
+
+  const deleteTask = async (taskId: string) => {
+    if (!window.confirm(lang === 'bn' ? 'কাজটি মুছে ফেলবেন?' : 'Delete this task?')) return;
+    try {
+      const updated = await api.deleteTask(active, taskId);
+      setChecklist(updated);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Delete failed.', 'error');
+    }
+  };
+
+  const loadTemplate = async () => {
+    try {
+      const updated = await api.loadScenarioTemplate(active);
+      setChecklist(updated);
+      toast(lang === 'bn' ? 'চেকলিস্ট তৈরি হয়েছে।' : 'Template checklist created.');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Failed.', 'error');
+    }
+  };
+
   const statusChip = (s: TaskStatus) =>
     s === 'DONE'
-      ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200'
+      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
       : s === 'DOING'
-        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200'
-        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300'
+        : 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-200';
+
+  const statusLabel = (s: TaskStatus) =>
+    s === 'DONE'
+      ? lang === 'bn'
+        ? 'সম্পন্ন'
+        : 'Done'
+      : s === 'DOING'
+        ? lang === 'bn'
+          ? 'চলছে'
+          : 'In progress'
+        : lang === 'bn'
+          ? 'করতে হবে'
+          : 'To do';
+
+  const doneCount = checklist?.tasks.filter((t) => t.status === 'DONE').length ?? 0;
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t(lang, 'actionCenter')}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          {lang === 'bn'
-            ? 'মালিক অনুপস্থিত থাকলে এরপর কী করবেন — ধাপে ধাপে। এই তালিকা আইনি বা আর্থিক পরামর্শের বিকল্প নয়।'
-            : 'What to do next when the owner is unavailable — step by step. This checklist does not replace professional legal or financial advice.'}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t(lang, 'actionCenter')}</h1>
+          <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
+            {lang === 'bn'
+              ? '“এরপর কী করব?” — দায়িত্বপ্রাপ্ত ও অগ্রগতিসহ পরিস্থিতির চেকলিস্ট। এটা নির্দেশনা, আইনি বা আর্থিক পরামর্শের বিকল্প নয়।'
+              : '“What do we do next?” — scenario checklists with assignees and progress. Guidance, not a substitute for legal or financial advice.'}
+          </p>
+        </div>
+        <button type="button" onClick={() => setShowAdd(true)} className="btn-primary">
+          + {lang === 'bn' ? 'কাজ যোগ করুন' : 'Add task'}
+        </button>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -76,11 +153,12 @@ export default function ActionCenter() {
           return (
             <button
               key={id}
+              type="button"
               onClick={() => setActive(id)}
               className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                 active === id
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  ? 'bg-[#2457d6] text-white dark:bg-[#60a5fa] dark:text-[#0b1120]'
+                  : 'bg-slate-100 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200'
               }`}
             >
               {lang === 'bn' ? s.titleBn : s.titleEn}
@@ -90,63 +168,159 @@ export default function ActionCenter() {
       </div>
 
       {loading || !checklist ? (
-        <p className="text-sm text-slate-500">{t(lang, 'loading')}</p>
+        <Spinner />
+      ) : checklist.tasks.length === 0 ? (
+        <EmptyState>
+          {lang === 'bn'
+            ? 'এই পরিস্থিতির চেকলিস্ট এখনো তৈরি হয়নি।'
+            : 'This scenario checklist has not been created yet.'}
+          <br />
+          <button type="button" onClick={() => void loadTemplate()} className="btn-primary mt-3">
+            {lang === 'bn' ? 'টেমপ্লেট চেকলিস্ট তৈরি করুন' : 'Create template checklist'}
+          </button>
+        </EmptyState>
       ) : (
-        <div className="card p-5">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {lang === 'bn' ? checklist.scenario.descriptionBn : checklist.scenario.descriptionEn}
-          </p>
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-              <div className="h-full rounded-full bg-brand-500" style={{ width: `${checklist.progress}%` }} />
+        <div className="space-y-4">
+          <div className="card p-4">
+            <p className="text-sm font-semibold">
+              {lang === 'bn'
+                ? `অগ্রগতি — ${doneCount}/${checklist.tasks.length}টি সম্পন্ন`
+                : `Progress — ${doneCount}/${checklist.tasks.length} done`}
+            </p>
+            <div className="mt-2 flex items-center gap-3">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <div
+                  className="h-full rounded-full bg-[#2457d6] dark:bg-[#60a5fa]"
+                  style={{ width: `${checklist.progress}%` }}
+                />
+              </div>
+              <span className="text-sm font-semibold">{checklist.progress}%</span>
             </div>
-            <span className="text-sm font-semibold">{checklist.progress}%</span>
           </div>
-          <ul className="mt-4 space-y-3">
-            {checklist.tasks.map((task) => (
+
+          <ol className="space-y-3">
+            {checklist.tasks.map((task, i) => (
               <li
                 key={task.id}
-                className={`flex items-start gap-3 rounded-xl border p-4 ${
-                  task.status === 'DONE'
-                    ? 'border-green-200 bg-green-50/60 dark:border-green-900 dark:bg-green-950/30'
-                    : 'border-slate-200 dark:border-slate-700'
+                className={`card flex items-start gap-3 p-4 ${
+                  task.status === 'DONE' ? 'opacity-80' : ''
                 }`}
               >
-                <button
-                  onClick={() => void cycleStatus(task.id, task.status)}
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${
-                    task.status === 'DONE'
-                      ? 'border-green-600 bg-green-600 text-white'
-                      : 'border-slate-300 dark:border-slate-600'
-                  }`}
-                  aria-label="Toggle task status"
-                >
-                  {task.status === 'DONE' ? '✓' : ''}
-                </button>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#dfe9ff] text-sm font-bold text-[#2457d6] dark:bg-[#1b3268] dark:text-[#93c5fd]">
+                  {i + 1}
+                </span>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-sm font-medium ${task.status === 'DONE' ? 'text-slate-500 line-through' : 'text-slate-900 dark:text-white'}`}>
+                  <p className={`text-sm font-medium ${task.status === 'DONE' ? 'text-[#52627a] line-through dark:text-[#a8b3c7]' : ''}`}>
                     {lang === 'bn' ? task.titleBn : task.titleEn}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">
                     {lang === 'bn' ? task.detailBn : task.detailEn}
                   </p>
-                  {task.assigneeName && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      👤 {task.assigneeName}
-                      {task.dueDate ? ` · due ${task.dueDate}` : ''}
-                    </p>
-                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className={`chip ${statusChip(task.status)}`}>{statusLabel(task.status)}</span>
+                    {task.dueDate && (
+                      <span className="chip bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-200">
+                        {lang === 'bn' ? 'শেষ: ' : 'Due '}
+                        {task.dueDate}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1.5">
+                      {task.assigneeName && <Avatar name={task.assigneeName} size={22} />}
+                      <select
+                        className="rounded-full border border-[#d7deea] bg-white px-2 py-1 text-xs dark:border-slate-600 dark:bg-[#121c31]"
+                        value={task.assigneeId ?? ''}
+                        onChange={(e) => void update(task.id, { assigneeId: e.target.value || undefined })}
+                        aria-label="Assignee"
+                      >
+                        <option value="">{lang === 'bn' ? 'দায়িত্ব নেই' : 'Unassigned'}</option>
+                        {members
+                          .filter((m) => m.status === 'ACTIVE')
+                          .map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                      </select>
+                    </span>
+                  </div>
                 </div>
-                <span className={`chip shrink-0 ${statusChip(task.status)}`}>{task.status}</span>
+                <span className="flex shrink-0 flex-col items-end gap-2">
+                  {task.status === 'TODO' && (
+                    <button
+                      type="button"
+                      onClick={() => void update(task.id, { status: 'DOING' })}
+                      className="btn-ghost !px-3 !py-1 text-xs"
+                    >
+                      {lang === 'bn' ? 'শুরু করুন' : 'Start'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void update(task.id, { status: task.status === 'DONE' ? 'TODO' : 'DONE' })
+                    }
+                    className={`flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm ${
+                      task.status === 'DONE'
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-slate-300 dark:border-slate-600'
+                    }`}
+                    aria-label={task.status === 'DONE' ? 'Mark as not done' : 'Mark as done'}
+                  >
+                    {task.status === 'DONE' ? '✓' : ''}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void deleteTask(task.id)}
+                    className="text-xs text-red-600 hover:underline dark:text-red-400"
+                    aria-label="Delete task"
+                  >
+                    {t(lang, 'delete')}
+                  </button>
+                </span>
               </li>
             ))}
-          </ul>
-          <p className="mt-4 text-xs text-slate-500">
-            {lang === 'bn'
-              ? 'কোনো ধাপে আটকে গেলে সংশ্লিষ্ট রেকর্ডটি খুলুন — অনুমতি না থাকলে অ্যাক্সেস চাইতে পারেন।'
-              : 'Stuck on a step? Open the related record — or request access if you do not have it.'}
-          </p>
+          </ol>
         </div>
+      )}
+
+      {showAdd && (
+        <Modal title={lang === 'bn' ? 'কাজ যোগ করুন' : 'Add task'} onClose={() => setShowAdd(false)}>
+          <div className="space-y-4">
+            <div>
+              <label className="label">{lang === 'bn' ? 'কাজ' : 'Task'}</label>
+              <input className="input" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">{lang === 'bn' ? 'বিস্তারিত' : 'Detail'}</label>
+              <textarea className="input min-h-16" value={newDetail} onChange={(e) => setNewDetail(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">{lang === 'bn' ? 'দায়িত্বপ্রাপ্ত' : 'Assignee'}</label>
+              <select className="input" value={newAssignee} onChange={(e) => setNewAssignee(e.target.value)}>
+                <option value="">{lang === 'bn' ? 'দায়িত্ব নেই' : 'Unassigned'}</option>
+                {members
+                  .filter((m) => m.status === 'ACTIVE')
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.relationship})
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="label">{lang === 'bn' ? 'শেষ তারিখ' : 'Due date'}</label>
+              <input type="date" className="input" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => void addTask()} className="btn-primary flex-1">
+                {lang === 'bn' ? 'যোগ করুন' : 'Add task'}
+              </button>
+              <button type="button" onClick={() => setShowAdd(false)} className="btn-ghost">
+                {t(lang, 'cancel')}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

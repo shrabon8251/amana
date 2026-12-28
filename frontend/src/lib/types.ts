@@ -2,10 +2,15 @@
 // These types are the contract between the frontend and the Spring Boot
 // backend. Every method in src/lib/api.ts uses exactly these shapes, and
 // API_CONTRACT.md documents the matching HTTP endpoints.
-
-// ---------------------------------------------------------------------------
-// Modes, theme, language
-// ---------------------------------------------------------------------------
+//
+// Two frontend-only additions exist because the live app shows them and
+// the contract does not (yet) define them:
+//   - Record.locked / EvidenceDocument.title / RecordComment — the app
+//     masks locked records (title hidden) and shows document titles and
+//     family comments; the backend contract has no endpoints for comments
+//     yet, so those calls are Demo-only until the contract gains them.
+//   - Record.institution — sent on create/update; a contract backend
+//     ignores the unknown field until it adopts it.
 
 export type AppMode = 'demo' | 'live';
 export type Theme = 'light' | 'dark';
@@ -24,6 +29,8 @@ export interface User {
   phone?: string;
   role: MemberRole;
   language: Lang;
+  /** Check-in interval in days (default 7). */
+  checkInIntervalDays?: number;
   createdAt: string;
 }
 
@@ -32,9 +39,10 @@ export interface FamilyMember {
   userId: string;
   name: string;
   email: string;
-  relationship: string; // e.g. "Wife", "Son", "Brother"
+  relationship: string; // e.g. "Wife", "Son", "Sister"
   role: MemberRole;
   status: 'ACTIVE' | 'INVITED' | 'REMOVED';
+  language?: Lang;
   invitedAt: string;
 }
 
@@ -100,10 +108,18 @@ export interface Record {
   description: string;
   /** Institution / reference, e.g. bank name, insurer, land office. */
   reference?: string;
+  /** Institution name, e.g. "Dutch-Bangla Bank", "Savar Sub-Registry". */
+  institution?: string;
   /** Where the physical original lives, e.g. "Steel almirah, top shelf". */
   locationHint?: string;
   notes?: string;
   status: RecordStatus;
+  /**
+   * True when this record exists but the signed-in user has no VIEW grant.
+   * The title and description are hidden — only the locked shell is shown.
+   * Set by the Demo service (masked rows); a contract backend never sends it.
+   */
+  locked?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +129,7 @@ export interface CreateRecordInput {
   title: string;
   description: string;
   reference?: string;
+  institution?: string;
   locationHint?: string;
   notes?: string;
 }
@@ -125,7 +142,10 @@ export type DocumentStatus = 'UPLOADED' | 'REVIEWED' | 'NEEDS_REVIEW' | 'EXPIRED
 
 export interface EvidenceDocument {
   id: string;
-  recordId: string;
+  /** Null when the file is in the vault but not linked to a record yet. */
+  recordId: string | null;
+  /** Display title, e.g. "Registered deed scan (8841/2019)". */
+  title?: string;
   filename: string;
   mimeType: string;
   sizeBytes: number;
@@ -139,10 +159,21 @@ export interface EvidenceDocument {
 }
 
 export interface UploadDocumentInput {
+  title?: string;
   filename: string;
   mimeType: string;
   sizeBytes: number;
   expiryDate?: string;
+}
+
+/** Family comment on a record (Demo-only until the backend contract gains it). */
+export interface RecordComment {
+  id: string;
+  recordId: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,6 +233,8 @@ export interface AccessRequest {
   reviewedAt?: string;
   /** Time-limited grant created when approved. */
   grantExpiresAt?: string;
+  /** Grant length the owner chose when approving (hours). */
+  grantHours?: number;
   createdAt: string;
 }
 
@@ -215,6 +248,8 @@ export interface ReadinessReason {
   messageBn: string;
   /** What to do to fix it, as a screen key the UI can link to. */
   fixTarget: 'records' | 'vault' | 'family' | 'permissions' | 'readiness';
+  /** When set, the Fix button opens this record instead of the screen. */
+  fixRecordId?: string;
   fixLabelEn: string;
   fixLabelBn: string;
 }
@@ -294,6 +329,8 @@ export interface AiAnswer {
   sources: AiSource[];
   /** True when the assistant found nothing it may show. */
   notFound: boolean;
+  /** How many permitted records were searched (shown as "Searched N …"). */
+  searchedCount?: number;
 }
 
 // ---------------------------------------------------------------------------

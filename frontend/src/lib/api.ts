@@ -13,7 +13,12 @@
 // tokenProvider passed to the constructor.
 //
 // Every method here has exactly one matching endpoint in
-// ~/workspace/amana-code/API_CONTRACT.md.
+// ~/workspace/amana-code/API_CONTRACT.md — except the methods marked
+// "Demo-only" below. Those exist in the live app but the contract does
+// not (yet) define endpoints for them, so the HTTP client throws a
+// clear 501 and the screens gate those controls in Live mode. The Demo
+// service implements them fully. See the final alignment report for
+// the contract-gap list.
 
 import {
   AccessRequest,
@@ -35,6 +40,7 @@ import {
   Permission,
   ReadinessResult,
   Record as AmanaRecord,
+  RecordComment,
   RegisterInput,
   Scenario,
   TaskStatus,
@@ -44,7 +50,7 @@ import {
 } from './types';
 
 // ---------------------------------------------------------------------------
-// The client interface — one method per backend endpoint.
+// The client interface — one method per backend endpoint (plus Demo-only).
 // ---------------------------------------------------------------------------
 
 export interface AmanaApi {
@@ -83,6 +89,10 @@ export interface AmanaApi {
   updateRecord(id: string, patch: UpdateRecordInput): Promise<AmanaRecord>;
   deleteRecord(id: string): Promise<void>;
 
+  // Record comments — Demo-only (no contract endpoint yet).
+  listComments(recordId: string): Promise<RecordComment[]>;
+  addComment(recordId: string, text: string): Promise<RecordComment>;
+
   // Evidence / Document Vault (UC-03, UC-12, UC-13)
   listDocuments(recordId?: string): Promise<EvidenceDocument[]>;
   uploadDocument(
@@ -93,6 +103,8 @@ export interface AmanaApi {
   getDocument(id: string): Promise<EvidenceDocument>;
   downloadDocument(id: string): Promise<Blob>;
   deleteDocument(id: string): Promise<void>;
+  // Link an unlinked vault file to a record — Demo-only (no endpoint yet).
+  linkDocument(id: string, recordId: string): Promise<EvidenceDocument>;
 
   // Permissions (UC-05)
   listPermissions(recordId?: string): Promise<Permission[]>;
@@ -105,6 +117,7 @@ export interface AmanaApi {
   reviewAccessRequest(
     id: string,
     decision: AccessRequestStatus,
+    grantHours?: number,
   ): Promise<AccessRequest>;
 
   // Readiness (UC-07)
@@ -118,6 +131,20 @@ export interface AmanaApi {
     taskId: string,
     patch: { status?: TaskStatus; assigneeId?: string; notes?: string },
   ): Promise<Checklist>;
+  // Add / delete task and load-scenario template — Demo-only (no endpoint yet).
+  createTask(
+    scenarioId: string,
+    input: {
+      titleEn: string;
+      titleBn?: string;
+      detailEn?: string;
+      detailBn?: string;
+      assigneeId?: string;
+      dueDate?: string;
+    },
+  ): Promise<Checklist>;
+  deleteTask(scenarioId: string, taskId: string): Promise<Checklist>;
+  loadScenarioTemplate(scenarioId: string): Promise<Checklist>;
 
   // AI Assistant (UC-09)
   askAi(question: string, conversationId?: string): Promise<AiAnswer>;
@@ -128,10 +155,13 @@ export interface AmanaApi {
   listAudit(params?: { limit?: number }): Promise<AuditEntry[]>;
   listNotifications(): Promise<AppNotification[]>;
   markNotificationRead(id: string): Promise<void>;
+  markAllNotificationsRead(): Promise<void>;
 
   // Check-in (F17)
   checkIn(): Promise<CheckInStatus>;
   getCheckInStatus(): Promise<CheckInStatus>;
+  // Simulate a missed check-in (demo escalation) — Demo-only (no endpoint yet).
+  simulateMissedCheckin(): Promise<CheckInStatus>;
 }
 
 // ---------------------------------------------------------------------------
@@ -193,6 +223,15 @@ export class HttpAmanaApi implements AmanaApi {
 
   private del<T>(path: string): Promise<T> {
     return this.request<T>(path, { method: 'DELETE' });
+  }
+
+  /** Demo-only operations have no contract endpoint yet — fail loudly
+   *  instead of silently doing nothing. */
+  private notInLive(feature: string): never {
+    throw new ApiError(
+      501,
+      `${feature} is available in Demo mode only — the backend contract has no endpoint for it yet.`,
+    );
   }
 
   // -- Auth ---------------------------------------------------------------
@@ -277,6 +316,14 @@ export class HttpAmanaApi implements AmanaApi {
     return this.del<void>(`/api/records/${id}`);
   }
 
+  // -- Record comments (Demo-only) -------------------------------------------
+  listComments(): Promise<RecordComment[]> {
+    return this.notInLive('Record comments');
+  }
+  addComment(): Promise<RecordComment> {
+    return this.notInLive('Record comments');
+  }
+
   // -- Evidence / Vault -------------------------------------------------------
   listDocuments(recordId?: string) {
     const suffix = recordId ? `?recordId=${encodeURIComponent(recordId)}` : '';
@@ -289,6 +336,7 @@ export class HttpAmanaApi implements AmanaApi {
   ): Promise<EvidenceDocument> {
     const form = new FormData();
     form.append('file', file);
+    if (meta.title) form.append('title', meta.title);
     form.append('filename', meta.filename);
     form.append('mimeType', meta.mimeType);
     form.append('sizeBytes', String(meta.sizeBytes));
@@ -318,6 +366,9 @@ export class HttpAmanaApi implements AmanaApi {
   deleteDocument(id: string) {
     return this.del<void>(`/api/documents/${id}`);
   }
+  linkDocument(): Promise<EvidenceDocument> {
+    return this.notInLive('Linking a document to a record');
+  }
 
   // -- Permissions -------------------------------------------------------------
   listPermissions(recordId?: string) {
@@ -338,9 +389,10 @@ export class HttpAmanaApi implements AmanaApi {
   requestAccess(recordId: string, reason: string) {
     return this.post<AccessRequest>('/api/access-requests', { recordId, reason });
   }
-  reviewAccessRequest(id: string, decision: AccessRequestStatus) {
+  reviewAccessRequest(id: string, decision: AccessRequestStatus, grantHours?: number) {
     return this.post<AccessRequest>(`/api/access-requests/${id}/review`, {
       decision,
+      grantHours,
     });
   }
 
@@ -366,6 +418,15 @@ export class HttpAmanaApi implements AmanaApi {
       patch,
     );
   }
+  createTask(): Promise<Checklist> {
+    return this.notInLive('Adding a task');
+  }
+  deleteTask(): Promise<Checklist> {
+    return this.notInLive('Deleting a task');
+  }
+  loadScenarioTemplate(): Promise<Checklist> {
+    return this.notInLive('Loading a scenario template');
+  }
 
   // -- AI Assistant -------------------------------------------------------------------
   askAi(question: string, conversationId?: string) {
@@ -389,6 +450,10 @@ export class HttpAmanaApi implements AmanaApi {
   markNotificationRead(id: string) {
     return this.post<void>(`/api/notifications/${id}/read`);
   }
+  async markAllNotificationsRead(): Promise<void> {
+    const notes = await this.listNotifications();
+    await Promise.all(notes.filter((n) => !n.read).map((n) => this.markNotificationRead(n.id)));
+  }
 
   // -- Check-in ----------------------------------------------------------------------------
   checkIn() {
@@ -396,6 +461,9 @@ export class HttpAmanaApi implements AmanaApi {
   }
   getCheckInStatus() {
     return this.get<CheckInStatus>('/api/check-in/status');
+  }
+  simulateMissedCheckin(): Promise<CheckInStatus> {
+    return this.notInLive('Simulating a missed check-in');
   }
 }
 

@@ -1,114 +1,150 @@
 // AMANA — Landing page (public).
-//
-// Hero copy is kept exactly as the team approved it:
-// "If you are unavailable, can your family find everything?"
-// Positioning: "The Family Operating System".
-//
-// The product previews below the hero show the DEMO family's data ONLY
-// while the mode switch is on Demo. In Live mode they show a neutral
-// placeholder — Live mode never renders hardcoded demo data.
+// Order and copy follow the live app: hero (constellation) → "Inside
+// AMANA" anchor strip → Evidence Map preview → Readiness + Permission →
+// Action Center + AI Assistant → Vault/Family/Records/Audit + How it
+// works → categories → comparison → FAQ → final CTA + footer.
+// The previews are hardcoded illustrations (see LandingPreviews.tsx);
+// the in-app screens always read live data.
 
-import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
-import { t, categoryLabel } from '../lib/i18n';
-import Header from '../components/Header';
-import EvidenceMapGraph, { MapData } from '../components/EvidenceMapGraph';
+import { t, categoryHint, categoryLabel } from '../lib/i18n';
+import { ModeSwitch, TopControls } from '../components/bits';
+import Constellation from '../components/Constellation';
 import ReadinessRing from '../components/ReadinessRing';
-import { DEMO_DOCUMENTS, DEMO_PERMISSIONS, DEMO_RECORDS, DEMO_MEMBERS } from '../lib/demo-data';
-import { computeReadiness } from '../lib/readiness';
+import {
+  ActionPreview,
+  AiPreview,
+  MapPreview,
+  PermissionPreview,
+  ReadinessPreview,
+} from '../components/LandingPreviews';
 import { RECORD_CATEGORIES } from '../lib/types';
 
-const DEMO_MAP: MapData = {
-  records: DEMO_RECORDS,
-  documents: DEMO_DOCUMENTS,
-  permissions: DEMO_PERMISSIONS,
-  members: DEMO_MEMBERS,
-};
+const ANCHORS = [
+  { id: 'map', en: 'Evidence Map', bn: 'এভিডেন্স ম্যাপ' },
+  { id: 'readiness', en: 'Readiness', bn: 'প্রস্তুতি' },
+  { id: 'permission', en: 'Permission', bn: 'অনুমতি' },
+  { id: 'actions', en: 'Action Center', bn: 'অ্যাকশন সেন্টার' },
+  { id: 'ai', en: 'AI Assistant', bn: 'এআই সহকারী' },
+  { id: 'vault', en: 'Vault & Family', bn: 'ভল্ট ও পরিবার' },
+  { id: 'compare', en: 'Compare', bn: 'তুলনা' },
+];
+
+const COMPARE_ROWS: { labelEn: string; labelBn: string; othersEn: string; othersBn: string; amanaEn: string; amanaBn: string }[] = [
+  {
+    labelEn: 'Data after death', labelBn: 'মৃত্যুর পর ডেটা',
+    othersEn: 'Apple gives everything at once', othersBn: 'Apple একসঙ্গে সব দিয়ে দেয়',
+    amanaEn: 'A separate decision per record', amanaBn: 'প্রতিটি রেকর্ডে আলাদা সিদ্ধান্ত',
+  },
+  {
+    labelEn: 'Inactivity', labelBn: 'নিষ্ক্রিয়তা',
+    othersEn: 'Google sends on a timer', othersBn: 'Google টাইমার ধরে পাঠিয়ে দেয়',
+    amanaEn: 'Signal only, human review, never auto-release', amanaBn: 'শুধু সংকেত, মানুষের পর্যালোচনা, কখনো নিজে থেকে ছাড়ে না',
+  },
+  {
+    labelEn: 'What is missing', labelBn: 'কী বাকি আছে',
+    othersEn: 'Vaults stay silent', othersBn: 'ভল্টগুলো নীরব থাকে',
+    amanaEn: 'Score + reason + Fix', amanaBn: 'স্কোর + কারণ + Fix',
+  },
+  {
+    labelEn: 'What to do next', labelBn: 'এরপর কী করবেন',
+    othersEn: 'Nobody says', othersBn: 'কেউ বলে না',
+    amanaEn: 'Action Center', amanaBn: 'অ্যাকশন সেন্টার',
+  },
+  {
+    labelEn: 'Bangladesh reality', labelBn: 'বাংলাদেশের বাস্তবতা',
+    othersEn: 'No khatian / mutation', othersBn: 'খতিয়ান/মিউটেশন নেই',
+    amanaEn: 'Khatian, mutation, DPS, Jiban Bima, Bangla', amanaBn: 'খতিয়ান, মিউটেশন, ডিপিএস, জীবন বীমা, বাংলা',
+  },
+];
 
 const FAQS = [
   {
-    qEn: 'Does AMANA verify land ownership?',
-    qBn: 'AMANA কি জমির মালিকানা যাচাই করে?',
-    aEn: 'No. AMANA organises records you provide and shows what evidence is missing. Legal ownership must be verified by the proper authorities.',
-    aBn: 'না। AMANA আপনার দেওয়া রেকর্ড সাজায় এবং কোন প্রমাণ বাকি তা দেখায়। আইনি মালিকানা সংশ্লিষ্ট কর্তৃপক্ষকেই যাচাই করতে হবে।',
+    qEn: 'What is the difference between Demo and Live?',
+    qBn: 'ডেমো আর লাইভের পার্থক্য কী?',
+    aEn: 'Demo uses a synthetic family (Arif, Sharmin, Tanvir, Nasrin) for presentation and judges — change anything, reset in one click. Live holds your own family’s real records, fully separate from the demo; a demo reset never touches live data.',
+    aBn: 'ডেমোতে সিনথেটিক পরিবার (আরিফ, শারমিন, তানভীর, নাসরিন) থাকে — উপস্থাপনা ও বিচারকদের জন্য; যা খুশি বদলান, এক ক্লিকে রিসেট করুন। লাইভে আপনার নিজের পরিবারের আসল রেকর্ড থাকে, ডেমো থেকে সম্পূর্ণ আলাদা; ডেমো রিসেট কখনো লাইভ ডেটা ছোঁয় না।',
   },
   {
-    qEn: 'What happens if the owner misses a check-in?',
-    qBn: 'মালিক চেক-ইন মিস করলে কী হয়?',
-    aEn: 'Nothing is released automatically. AMANA sends reminders, waits a grace period, and asks a human to review. Inactivity is never treated as proof of death.',
-    aBn: 'কিছুই নিজে থেকে ছেড়ে দেওয়া হয় না। AMANA রিমাইন্ডার পাঠায়, কিছু সময় অপেক্ষা করে, তারপর একজন মানুষ পর্যালোচনা করেন। নিষ্ক্রিয়তাকে কখনো মৃত্যুর প্রমাণ ধরা হয় না।',
+    qEn: 'Are passwords or PINs stored?',
+    qBn: 'পাসওয়ার্ড বা পিন কি সংরক্ষণ করা হয়?',
+    aEn: 'Never. AMANA stores references and safe location hints only — no passwords, PINs or OTPs, ever.',
+    aBn: 'কখনো না। AMANA শুধু রেফারেন্স ও নিরাপদ অবস্থানের ইঙ্গিত রাখে — পাসওয়ার্ড, পিন বা OTP কখনো নয়।',
   },
   {
-    qEn: 'Can the AI assistant see every document?',
-    qBn: 'এআই সহকারী কি সব ডকুমেন্ট দেখতে পারে?',
-    aEn: 'No. The backend filters records by your permissions before the AI sees anything. Answers always name their source, or honestly say “not found”.',
-    aBn: 'না। এআই কিছু দেখার আগেই ব্যাকএন্ড আপনার অনুমতি অনুযায়ী রেকর্ড ছেঁকে নেয়। উত্তরে সবসময় উৎসের নাম থাকে, না পেলে সত্যি করে “পাইনি” বলে।',
+    qEn: 'If I miss a check-in, is data released automatically?',
+    qBn: 'চেক-ইন মিস করলে কি ডেটা নিজে থেকে ছেড়ে দেওয়া হয়?',
+    aEn: 'No — Reminder → grace period → emergency contact notified → human review. No step auto-releases data. Inactivity is a signal, never proof.',
+    aBn: 'না — রিমাইন্ডার → গ্রেস পিরিয়ড → জরুরি যোগাযোগকে জানানো → মানুষের পর্যালোচনা। কোনো ধাপেই ডেটা নিজে থেকে ছাড়া হয় না। নিষ্ক্রিয়তা সংকেত মাত্র, প্রমাণ নয়।',
   },
   {
-    qEn: 'Is my data shared with everyone in the family?',
-    qBn: 'আমার ডেটা কি পরিবারের সবাই দেখতে পাবে?',
-    aEn: 'No. Every record has its own permission. You decide who may view, upload, edit or download each record — and you can revoke it any time.',
-    aBn: 'না। প্রতিটি রেকর্ডের আলাদা অনুমতি থাকে। কে কোন রেকর্ড দেখবে, আপলোড করবে, সম্পাদনা করবে বা ডাউনলোড করবে — আপনি ঠিক করবেন, যেকোনো সময় বাতিলও করতে পারবেন।',
+    qEn: 'Is an uploaded file “legally verified”?',
+    qBn: 'আপলোড করা ফাইল কি “আইনত যাচাইকৃত”?',
+    aEn: 'No. AMANA is not a bank, land registry or legal authority. An uploaded file is never claimed to be “legally verified”.',
+    aBn: 'না। AMANA ব্যাংক, ভূমি অফিস বা আইনি কর্তৃপক্ষ নয়। আপলোড করা ফাইলকে কখনো “আইনত যাচাইকৃত” বলা হয় না।',
   },
 ];
 
 export default function Landing() {
-  const { mode, lang, navigate } = useApp();
-  const [gapsOnly, setGapsOnly] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [readinessScore, setReadinessScore] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (mode !== 'demo') {
-      setReadinessScore(null);
-      return;
-    }
-    const r = computeReadiness({
-      records: DEMO_RECORDS,
-      documents: DEMO_DOCUMENTS,
-      members: DEMO_MEMBERS,
-      permissions: DEMO_PERMISSIONS,
-    });
-    setReadinessScore(r.score);
-  }, [mode]);
-
-  const demo = mode === 'demo';
+  const { lang, navigate, setMode, startTour } = useApp();
+  const enterDemo = () => {
+    setMode('demo');
+    navigate('signin');
+  };
+  const enterLive = () => {
+    setMode('live');
+    navigate('signin');
+  };
 
   return (
     <div className="min-h-screen">
-      <Header minimal />
+      {/* Landing header — hero-tinted, toggles on landing too */}
+      <header className="sticky top-0 z-40 border-b border-[#d7deea] bg-[#e8efff]/90 backdrop-blur dark:border-slate-700/60 dark:bg-[#0d1730]/90">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <span className="font-display text-lg font-bold tracking-[0.2em]">AMANA</span>
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline">
+              <ModeSwitch compact />
+            </span>
+            <TopControls />
+          </div>
+        </div>
+      </header>
 
-      {/* Hero */}
-      <section className="bg-navy-950 text-white dark:bg-navy-950">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
+      {/* 1. Hero */}
+      <section className="relative overflow-hidden bg-[#e8efff] dark:bg-[#0d1730]">
+        <Constellation />
+        <div className="relative mx-auto grid w-full max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
           <div>
-            <span className="chip bg-white/10 text-brand-200">🛡️ {t(lang, 'tagline')}</span>
+            <span className="chip bg-white/70 px-3 py-1 text-[#2457d6] dark:bg-white/10 dark:text-[#93c5fd]">
+              {t(lang, 'tagline')}
+            </span>
             <h1 className="mt-5 font-serif text-4xl font-bold leading-tight sm:text-5xl">
               {lang === 'bn' ? (
                 <>
-                  আপনি অনুপস্থিত থাকলে,
-                  <br />
-                  আপনার পরিবার কি <span className="text-gold-400">সবকিছু খুঁজে পাবে?</span>
+                  আপনি না থাকলে, পরিবার কি{' '}
+                  <span className="text-[#f59e0b]">সব খুঁজে পাবে?</span>
                 </>
               ) : (
                 <>
-                  If you are unavailable,
-                  <br />
-                  can your family <span className="text-gold-400">find everything?</span>
+                  If you are unavailable, can your family{' '}
+                  <span className="text-[#f59e0b]">find everything?</span>
                 </>
               )}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#52627a] dark:text-[#a8b3c7]">
               {t(lang, 'heroSub')}
             </p>
-            <p className="mt-4 text-sm text-slate-400">
-              {lang === 'bn'
-                ? 'AMANA হলো আপনার পরিবারের অপারেটিং সিস্টেম — রেকর্ড, প্রমাণ, অনুমতি আর পরের ধাপ, এক জায়গায়।'
-                : "AMANA is your family's operating system — records, evidence, permissions and next steps, in one place."}
-            </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              <button onClick={() => navigate('signin')} className="rounded-2xl bg-gold-400 p-5 text-left text-navy-950 transition hover:bg-gold-500">
-                <span className="block text-base font-bold">● {t(lang, 'demoMode')}</span>
+              <button
+                type="button"
+                onClick={enterDemo}
+                className="rounded-[20px] bg-[#fef3c7] p-5 text-left text-[#92400e] ring-1 ring-[#f59e0b]/50 transition hover:bg-[#fde68a]"
+              >
+                <span className="flex items-center gap-2 text-base font-bold">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#f59e0b]" aria-hidden />
+                  {t(lang, 'demoMode')}
+                </span>
                 <span className="mt-1 block text-sm">
                   {lang === 'bn'
                     ? 'কৃত্রিম পরিবার দিয়ে এখনই ঘুরে দেখুন — বিচারক ও উপস্থাপকদের জন্য বানানো।'
@@ -117,11 +153,15 @@ export default function Landing() {
                 <span className="mt-3 block text-sm font-bold">{t(lang, 'enterDemo')} →</span>
               </button>
               <button
-                onClick={() => navigate('signin')}
-                className="rounded-2xl border border-white/25 bg-white/5 p-5 text-left transition hover:bg-white/10"
+                type="button"
+                onClick={enterLive}
+                className="rounded-[20px] bg-white p-5 text-left ring-1 ring-[#d7deea] transition hover:bg-[#f5f7fb] dark:bg-[#121c31] dark:ring-slate-600"
               >
-                <span className="block text-base font-bold">● {t(lang, 'liveMode')}</span>
-                <span className="mt-1 block text-sm text-slate-300">
+                <span className="flex items-center gap-2 text-base font-bold">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2457d6]" aria-hidden />
+                  {t(lang, 'liveMode')}
+                </span>
+                <span className="mt-1 block text-sm text-[#52627a] dark:text-[#a8b3c7]">
                   {lang === 'bn'
                     ? 'আপনার পরিবারের আসল রেকর্ড — ডেমো থেকে সম্পূর্ণ আলাদা।'
                     : "Your own family's real records — fully separate from the demo."}
@@ -130,235 +170,266 @@ export default function Landing() {
               </button>
             </div>
             <button
-              onClick={() => navigate('signin')}
-              className="mt-5 rounded-full border border-white/25 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10"
+              type="button"
+              onClick={startTour}
+              className="mt-5 rounded-full border border-[#d7deea] bg-white/70 px-4 py-2 text-sm font-medium transition hover:bg-white dark:border-slate-600 dark:bg-white/10"
             >
-              ✨ {t(lang, 'guidedTour')}
+              {t(lang, 'guidedTour')}
             </button>
-            <p className="mt-5 text-xs text-slate-400">
-              🔒{' '}
+            <p className="mt-5 text-xs text-[#52627a] dark:text-[#a8b3c7]">
               {lang === 'bn'
                 ? 'পাসওয়ার্ড ও পিন কখনো সংরক্ষণ করা হয় না। ডেমো মোডে হাইলাইট করা ব্যাজ সবসময় কোণায় থাকে।'
                 : 'Passwords and PINs are never stored. In Demo Mode a highlighted badge stays in the corner.'}
             </p>
           </div>
 
-          {/* Hero preview card */}
-          <div className="card !bg-white/95 p-5 text-slate-800 dark:!bg-navy-900 dark:text-slate-100">
+          {/* Product preview card */}
+          <div className="card p-5">
             <div className="flex items-center justify-between">
-              <span className="font-bold tracking-wide">AMANA</span>
-              <span className="chip bg-gold-400/20 text-xs font-semibold text-gold-500">
-                {demo ? (lang === 'bn' ? 'ডেমো পরিবার' : 'Demo family') : lang === 'bn' ? 'প্রিভিউ' : 'Preview'}
+              <span className="font-display font-bold tracking-[0.2em]">AMANA</span>
+              <span className="chip bg-[#fef3c7] text-[#92400e]">
+                {lang === 'bn' ? 'ডেমো পরিবার' : 'Demo family'}
               </span>
             </div>
-            <div className="mt-4 flex items-center gap-4 rounded-2xl bg-slate-50 p-4 dark:bg-navy-800">
-              <ReadinessRing score={readinessScore ?? 0} size={96} />
+            <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-[#f5f7fb] p-4 dark:bg-[#16233f]">
+              <ReadinessRing score={72} size={96} />
               <div>
-                <p className="font-semibold">{t(lang, 'readiness')}</p>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {demo
-                    ? lang === 'bn'
-                      ? 'মিউটেশনের প্রমাণ যোগ করলেই স্কোর বাড়বে — প্রতিটি ফাঁকের সমাধান দেখানো হয়।'
-                      : 'Add the mutation evidence and the score moves — every gap shows its fix.'
-                    : lang === 'bn'
-                      ? 'সাইন ইন করলে আপনার পরিবারের প্রস্তুতি এখানে দেখাবে।'
-                      : 'Sign in to see your family’s readiness here.'}
+                <p className="font-semibold">{lang === 'bn' ? 'পারিবারিক প্রস্তুতি' : 'Family Readiness'}</p>
+                <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
+                  {lang === 'bn'
+                    ? 'মিউটেশনের প্রমাণ যোগ করলেই স্কোর বাড়বে।'
+                    : 'Add the mutation evidence and the score moves'}
                 </p>
               </div>
             </div>
             <div className="mt-3 space-y-2">
-              {demo
-                ? [
-                    { title: 'Savar plot — 8.5 decimal', sub: 'Deed attached · mutation pending', chip: 'Needs evidence', tone: 'bg-amber-100 text-amber-800' },
-                    { title: 'Jiban Bima life policy', sub: 'Sharmin: VIEW + DOWNLOAD', chip: 'Complete', tone: 'bg-green-100 text-green-800' },
-                    { title: 'Locked record', sub: 'No grant for Tanvir — server blocks', chip: 'Locked', tone: 'bg-red-100 text-red-800' },
-                  ].map((row) => (
-                    <div key={row.title} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-700">
-                      <span>
-                        <span className="block text-sm font-medium">{row.title}</span>
-                        <span className="block text-xs text-slate-500">{row.sub}</span>
-                      </span>
-                      <span className={`chip shrink-0 ${row.tone}`}>{row.chip}</span>
-                    </div>
-                  ))
-                : [
-                    { title: lang === 'bn' ? 'আপনার রেকর্ড এখানে আসবে' : 'Your records will appear here', sub: lang === 'bn' ? 'লাইভ মোডে সবকিছু ব্যাকএন্ড থেকে আসে' : 'In Live mode everything comes from the backend' },
-                  ].map((row) => (
-                    <div key={row.title} className="rounded-xl border border-dashed border-slate-300 px-3 py-2.5 dark:border-slate-600">
-                      <span className="block text-sm font-medium">{row.title}</span>
-                      <span className="block text-xs text-slate-500">{row.sub}</span>
-                    </div>
-                  ))}
+              {[
+                { title: 'Savar plot — 8.5 decimal', sub: 'Deed attached · mutation pending', chip: 'Needs evidence', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' },
+                { title: 'Jiban Bima life policy', sub: 'Sharmin: VIEW + DOWNLOAD', chip: 'Complete', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' },
+                { title: 'Locked record', sub: 'No grant for Tanvir — server blocks', chip: 'Locked', tone: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' },
+              ].map((row) => (
+                <div key={row.title} className="flex items-center justify-between gap-2 rounded-xl border border-[#d7deea] px-3 py-2.5 dark:border-slate-600">
+                  <span>
+                    <span className="block text-sm font-medium">{row.title}</span>
+                    <span className="block text-xs text-[#52627a] dark:text-[#a8b3c7]">{row.sub}</span>
+                  </span>
+                  <span className={`chip shrink-0 ${row.tone}`}>{row.chip}</span>
+                </div>
+              ))}
             </div>
-            <p className="mt-3 text-xs text-slate-500">
-              🗺️ {lang === 'bn' ? 'এভিডেন্স ম্যাপ: সম্পদ → প্রমাণ → মানুষ' : 'Evidence Map: asset → evidence → people'}
+            <p className="mt-3 text-xs text-[#52627a] dark:text-[#a8b3c7]">
+              {lang === 'bn' ? 'এভিডেন্স ম্যাপ: সম্পদ → প্রমাণ → মানুষ' : 'Evidence Map: asset → evidence → people'}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Inside AMANA strip */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-          {lang === 'bn' ? 'AMANA-র ভেতরে যা আছে' : 'Inside AMANA'}
+      {/* 2. Anchor strip */}
+      <nav className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6" aria-label="Inside AMANA">
+        <p className="text-sm font-semibold">
+          {lang === 'bn' ? 'AMANA-র ভেতরে:' : 'Inside AMANA:'}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {ANCHORS.map((a) => (
+            <a
+              key={a.id}
+              href={`#${a.id}`}
+              className="rounded-full border border-[#d7deea] bg-white px-3 py-1.5 text-xs font-medium transition hover:bg-[#e8efff] dark:border-slate-600 dark:bg-[#121c31] dark:hover:bg-[#16233f]"
+            >
+              {lang === 'bn' ? a.bn : a.en}
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      {/* 3. Evidence Map preview */}
+      <section id="map" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-12 sm:px-6">
+        <div className="card p-5 sm:p-6">
+          <MapPreview onEnterDemo={enterDemo} />
+        </div>
+      </section>
+
+      {/* 4. Readiness + Permission */}
+      <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-12 sm:px-6 lg:grid-cols-2">
+        <div id="readiness" className="card scroll-mt-20 p-5 sm:p-6">
+          <ReadinessPreview onEnterDemo={enterDemo} />
+        </div>
+        <div id="permission" className="card scroll-mt-20 p-5 sm:p-6">
+          <PermissionPreview />
+        </div>
+      </section>
+
+      {/* 5. Action Center + AI Assistant */}
+      <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-12 sm:px-6 lg:grid-cols-2">
+        <div id="actions" className="card scroll-mt-20 p-5 sm:p-6">
+          <ActionPreview />
+        </div>
+        <div id="ai" className="card scroll-mt-20 p-5 sm:p-6">
+          <AiPreview onEnterDemo={enterDemo} />
+        </div>
+      </section>
+
+      {/* 6. Vault / Family / Records / Audit + How it works */}
+      <section id="vault" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-12 sm:px-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="card p-5">
+            <h3 className="font-semibold">{lang === 'bn' ? 'ডকুমেন্ট ভল্ট' : 'Document Vault'}</h3>
+            <ul className="mt-2 space-y-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">
+              <li>Deed.pdf — Reviewed</li>
+              <li>Policy.pdf — Expiry tracked</li>
+              <li>NID scan — Linked to record</li>
+            </ul>
+          </div>
+          <div className="card p-5">
+            <h3 className="font-semibold">{lang === 'bn' ? 'পরিবার ও অ্যাক্সেস' : 'Family & Access'}</h3>
+            <ul className="mt-2 space-y-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">
+              <li>Arif — Owner</li>
+              <li>Sharmin — Family</li>
+              <li>Nasrin — Emergency</li>
+            </ul>
+          </div>
+          <div className="card p-5">
+            <h3 className="font-semibold">{lang === 'bn' ? 'বাংলাদেশের রেকর্ড' : 'Bangladesh records'}</h3>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {['Khatian', 'Mutation', 'Deed', 'DPS', 'Jiban Bima', 'NID', 'Loan/EMI', 'Contacts'].map((c) => (
+                <span key={c} className="chip bg-[#dfe9ff] text-[#2457d6] dark:bg-[#1b3268] dark:text-[#93c5fd]">{c}</span>
+              ))}
+            </div>
+          </div>
+          <div className="card p-5">
+            <h3 className="font-semibold">{lang === 'bn' ? 'কার্যকলাপ ও অডিট' : 'Activity & audit'}</h3>
+            <ul className="mt-2 space-y-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">
+              <li>Sharmin viewed the deed</li>
+              <li>Tanvir&apos;s attempt was blocked</li>
+              <li>Check-in completed</li>
+            </ul>
+          </div>
+        </div>
+        <div className="mt-6">
+          <h3 className="text-lg font-semibold">{lang === 'bn' ? 'কীভাবে কাজ করে' : 'How it works'}</h3>
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            {[
+              { n: 1, en: 'Add your records', bn: 'আপনার রেকর্ড যোগ করুন' },
+              { n: 2, en: 'Grant people access', bn: 'মানুষকে অ্যাক্সেস দিন' },
+              { n: 3, en: 'Raise readiness', bn: 'প্রস্তুতি বাড়ান' },
+            ].map((s) => (
+              <div key={s.n} className="card flex items-center gap-3 p-4">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#dfe9ff] font-bold text-[#2457d6] dark:bg-[#1b3268] dark:text-[#93c5fd]">
+                  {s.n}
+                </span>
+                <span className="text-sm font-medium">{lang === 'bn' ? s.bn : s.en}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Categories */}
+      <section className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6">
+        <h2 className="text-2xl font-semibold">
+          {lang === 'bn' ? 'আপনার জগতের সব টুকরো, এক Family OS-এ' : 'All the pieces of your world, in one Family OS'}
         </h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { icon: '🗺️', en: 'Evidence Map', bn: 'এভিডেন্স ম্যাপ', dEn: 'Asset → evidence → people, in one visual graph.', dBn: 'সম্পদ → প্রমাণ → মানুষ, একটিই ভিজ্যুয়াল গ্রাফে।' },
-            { icon: '📊', en: 'Readiness Score', bn: 'প্রস্তুতি স্কোর', dEn: 'See exactly what is missing — and how to fix it.', dBn: 'ঠিক কী বাকি আছে দেখুন — আর কীভাবে ঠিক করবেন।' },
-            { icon: '🔐', en: 'Per-record permission', bn: 'প্রতি রেকর্ডের অনুমতি', dEn: 'VIEW, UPLOAD, EDIT, DOWNLOAD — per record, with expiry.', dBn: 'VIEW, UPLOAD, EDIT, DOWNLOAD — প্রতি রেকর্ডে, মেয়াদসহ।' },
-            { icon: '✅', en: 'Action Center', bn: 'অ্যাকশন সেন্টার', dEn: 'Scenario checklists for when the owner is unavailable.', dBn: 'মালিক অনুপস্থিত থাকলে কী করবেন — ধাপে ধাপে তালিকা।' },
-          ].map((f) => (
-            <div key={f.en} className="card p-5">
-              <span className="text-2xl">{f.icon}</span>
-              <h3 className="mt-2 font-semibold text-slate-900 dark:text-white">{lang === 'bn' ? f.bn : f.en}</h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{lang === 'bn' ? f.dBn : f.dEn}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Evidence Map preview */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-        <div className="card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                {lang === 'bn' ? 'এভিডেন্স ম্যাপ — স্বাক্ষর বৈশিষ্ট্য' : 'Evidence Map — the signature feature'}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {lang === 'bn'
-                  ? 'ফোল্ডার নয়, মানচিত্র। প্রতিটি সম্পদ তার প্রমাণ ও অনুমোদিত মানুষের সঙ্গে যুক্ত।'
-                  : 'Not a folder — a map. Every asset links to its evidence and its authorised people.'}
-              </p>
-            </div>
-            <button
-              onClick={() => setGapsOnly((v) => !v)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                gapsOnly ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
-              }`}
-            >
-              ⚠ {t(lang, 'gapsOnly')}
-            </button>
-          </div>
-          <div className="mt-5">
-            {demo ? (
-              <EvidenceMapGraph data={DEMO_MAP} gapsOnly={gapsOnly} lang={lang} />
-            ) : (
-              <div className="rounded-2xl border-2 border-dashed border-slate-300 p-10 text-center text-sm text-slate-500 dark:border-slate-600">
-                {lang === 'bn'
-                  ? 'লাইভ মোডে আপনার পরিবারের মানচিত্র এখানে দেখাবে — সাইন ইন করে রেকর্ড যোগ করুন। ডেমো দেখতে উপরে Demo বেছে নিন।'
-                  : 'In Live mode your family’s map appears here — sign in and add records. Switch to Demo above to preview it.'}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Categories */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-          {lang === 'bn' ? 'বাংলাদেশের জন্য বানানো রেকর্ড' : 'Records built for Bangladesh'}
-        </h2>
-        <div className="mt-4 flex flex-wrap gap-2">
           {RECORD_CATEGORIES.map((c) => (
-            <span key={c} className="chip bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-200 !px-3 !py-1.5">
-              {categoryLabel(lang, c)}
-            </span>
+            <div key={c} className="card p-5">
+              <h3 className="font-semibold">{categoryLabel(lang, c)}</h3>
+              <p className="mt-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">{categoryHint(lang, c)}</p>
+            </div>
           ))}
+          <button
+            type="button"
+            onClick={enterDemo}
+            className="card p-5 text-left ring-1 ring-[#f59e0b]/50 transition hover:shadow-md"
+          >
+            <h3 className="font-semibold">{lang === 'bn' ? 'কে কী দেখতে পারে' : 'Who may see what'}</h3>
+            <p className="mt-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">
+              {lang === 'bn' ? 'প্রতিটি রেকর্ডে আলাদা অনুমতি — ডেমোতে দেখুন।' : 'Permission per record — see it in the demo.'}
+            </p>
+          </button>
         </div>
       </section>
 
-      {/* Comparison */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-        <div className="card overflow-hidden">
-          <h2 className="px-5 pt-5 text-xl font-bold text-slate-900 dark:text-white">
-            {lang === 'bn' ? 'অন্যদের সঙ্গে পার্থক্য' : 'How AMANA is different'}
+      {/* 8. Comparison */}
+      <section id="compare" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-12 sm:px-6">
+        <div className="card p-5 sm:p-6">
+          <h2 className="text-2xl font-semibold">
+            {lang === 'bn' ? 'অন্যরা যা করে — আর AMANA যা আলাদা করে' : 'What others do — and what AMANA does differently'}
           </h2>
-          <div className="overflow-x-auto p-5">
+          <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
-                <tr className="text-slate-500 dark:text-slate-400">
-                  <th className="pb-2 font-medium"></th>
-                  <th className="pb-2 font-semibold text-slate-900 dark:text-white">AMANA</th>
-                  <th className="pb-2 font-medium">Apple / Google</th>
-                  <th className="pb-2 font-medium">Vaults (Everplans etc.)</th>
+                <tr className="text-xs uppercase tracking-wide text-[#52627a] dark:text-[#a8b3c7]">
+                  <th className="pb-2 pr-2 font-semibold" />
+                  <th className="pb-2 pr-2 font-semibold">{lang === 'bn' ? 'অন্যরা' : 'Others'}</th>
+                  <th className="pb-2 font-semibold">AMANA</th>
                 </tr>
               </thead>
-              <tbody className="text-slate-600 dark:text-slate-300">
-                {[
-                  ['Evidence Map', '✓', '—', '—'],
-                  ['Readiness score + reasons', '✓', '—', '—'],
-                  ['Per-record permission', '✓', 'All-or-nothing / per-service', 'Per-section only'],
-                  ['Action checklist', '✓', '—', '—'],
-                  ['Permission-aware AI', '✓', '—', '—'],
-                  ['Bangladesh records + Bangla UI', '✓', '—', '—'],
-                ].map(([label, a, b, c]) => (
-                  <tr key={label} className="border-t border-slate-100 dark:border-slate-800">
-                    <td className="py-2.5 pr-2 font-medium text-slate-800 dark:text-slate-100">{label}</td>
-                    <td className="py-2.5 font-semibold text-brand-700 dark:text-brand-300">{a}</td>
-                    <td className="py-2.5">{b}</td>
-                    <td className="py-2.5">{c}</td>
+              <tbody>
+                {COMPARE_ROWS.map((r) => (
+                  <tr key={r.labelEn} className="border-t border-[#d7deea] dark:border-slate-700/60">
+                    <td className="py-2.5 pr-2 font-medium">{lang === 'bn' ? r.labelBn : r.labelEn}</td>
+                    <td className="py-2.5 pr-2 text-[#52627a] dark:text-[#a8b3c7]">{lang === 'bn' ? r.othersBn : r.othersEn}</td>
+                    <td className="py-2.5 font-medium text-[#2457d6] dark:text-[#93c5fd]">{lang === 'bn' ? r.amanaBn : r.amanaEn}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="px-5 pb-5 text-xs text-slate-500">
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button type="button" onClick={enterDemo} className="btn-gold">
+              {lang === 'bn' ? 'ডেমোতে দেখুন' : 'See it in Demo Mode'}
+            </button>
+            <button type="button" onClick={enterLive} className="btn-primary">
+              {lang === 'bn' ? 'আমার পরিবার লাইভ মোডে' : 'My family in Live Mode'}
+            </button>
+          </div>
+          <p className="mt-4 text-xs text-[#52627a] dark:text-[#a8b3c7]">
             {lang === 'bn'
-              ? 'আমরা দাবি করি না যে এই ক্যাটাগরিতে আগে কেউ কাজ করেনি। AMANA-র অবদান হলো এই সংমিশ্রণ — মানচিত্র + প্রস্তুতি + প্রতি রেকর্ডের অনুমতি + পরের ধাপ + বাংলাদেশ প্রসঙ্গ, এক কর্মপ্রবাহে।'
-              : 'We do not claim no one worked in this category before. AMANA’s contribution is the combination — map + readiness + per-record permission + next steps + Bangladesh context, in one workflow.'}
+              ? 'AMANA ব্যাংক, ভূমি রেজিস্ট্রি বা আইনি কর্তৃপক্ষ নয়। আপলোড করা ফাইলকে কখনো “আইনত যাচাইকৃত” বলা হয় না।'
+              : 'AMANA is not a bank, land registry or legal authority. An uploaded file is never claimed to be “legally verified”.'}
           </p>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-          {lang === 'bn' ? 'সাধারণ প্রশ্ন' : 'Frequently asked questions'}
-        </h2>
+      {/* 9. FAQ */}
+      <section id="faq" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 pb-12 sm:px-6">
+        <h2 className="text-2xl font-semibold">{lang === 'bn' ? 'সাধারণ প্রশ্ন' : 'Frequently asked questions'}</h2>
         <div className="mt-4 space-y-3">
-          {FAQS.map((f, i) => (
-            <div key={i} className="card overflow-hidden">
-              <button
-                onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-slate-900 dark:text-white"
-              >
-                {lang === 'bn' ? f.qBn : f.qEn}
-                <span>{openFaq === i ? '−' : '+'}</span>
-              </button>
-              {openFaq === i && (
-                <p className="border-t border-slate-100 px-5 py-4 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
-                  {lang === 'bn' ? f.aBn : f.aEn}
-                </p>
-              )}
-            </div>
+          {FAQS.map((f) => (
+            <details key={f.qEn} className="card px-5 py-4">
+              <summary className="cursor-pointer text-sm font-semibold">{lang === 'bn' ? f.qBn : f.qEn}</summary>
+              <p className="mt-2 text-sm text-[#52627a] dark:text-[#a8b3c7]">{lang === 'bn' ? f.aBn : f.aEn}</p>
+            </details>
           ))}
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="bg-navy-950 py-14 text-white">
-        <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
+      {/* 10. Final CTA + footer */}
+      <section className="bg-[#e8efff] py-14 dark:bg-[#0d1730]">
+        <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
           <h2 className="font-serif text-3xl font-bold">
-            {lang === 'bn' ? 'আপনার পরিবার কি প্রস্তুত?' : 'Is your family ready?'}
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-slate-300">
             {lang === 'bn'
-              ? 'ডেমোতে ঘুরে দেখুন, অথবা আপনার পরিবারের আসল রেকর্ড দিয়ে শুরু করুন।'
-              : 'Take the demo tour, or start with your own family’s real records.'}
-          </p>
+              ? 'আপনি না থাকলে, পরিবার যেন তবু সব খুঁজে পায়।'
+              : 'If you are unavailable, your family should still find everything.'}
+          </h2>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button onClick={() => navigate('signin')} className="btn-gold">
-              {t(lang, 'enterDemo')} →
+            <button type="button" onClick={enterDemo} className="btn-gold">
+              {t(lang, 'enterDemo')}
             </button>
-            <button
-              onClick={() => navigate('signin')}
-              className="rounded-xl border border-white/30 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
-            >
-              {t(lang, 'startLive')} →
+            <button type="button" onClick={enterLive} className="btn-primary">
+              {t(lang, 'startLive')}
+            </button>
+            <button type="button" onClick={startTour} className="btn-ghost">
+              {t(lang, 'guidedTour')}
             </button>
           </div>
+          <footer className="mt-10 border-t border-[#d7deea] pt-6 text-xs text-[#52627a] dark:border-slate-700/60 dark:text-[#a8b3c7]">
+            <p className="font-display text-sm font-bold tracking-[0.2em] text-[#172033] dark:text-[#f1f5f9]">AMANA</p>
+            <p className="mt-1">{t(lang, 'tagline')}</p>
+            <p className="mt-1">
+              {lang === 'bn' ? 'পাসওয়ার্ড/পিন কখনো সংরক্ষণ করা হয় না · বাংলা ও ইংরেজি' : 'Passwords/PINs never stored · Bangla & English'}
+            </p>
+          </footer>
         </div>
       </section>
     </div>

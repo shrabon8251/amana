@@ -1,6 +1,7 @@
 // AMANA — UI strings, English + Bangla.
 // Record content (titles, descriptions) is data and stays as stored;
 // this file covers chrome, labels and guidance text only.
+// Copy follows the live AMANA app (the design Md chose).
 
 import { Lang } from './types';
 
@@ -61,7 +62,7 @@ const EN: Record<DictKey, string> = {
   tagline: 'The Family Operating System',
   heroTitle: 'If you are unavailable, can your family find everything?',
   heroSub:
-    'AMANA does not just store documents. It shows what a family owns, where the evidence is, who may see each record, what is still missing, and what to do next — from land khatian to Jiban Bima, in Bangla and English.',
+    "AMANA is your family's operating system — it does not just store documents. It shows what a family owns, where the evidence is, who may see each record, what is still missing, and what to do next — from land khatian to Jiban Bima, in Bangla and English.",
   enterDemo: 'Enter the demo',
   startLive: 'Start my family',
   guidedTour: '5-minute guided tour',
@@ -114,7 +115,7 @@ const EN: Record<DictKey, string> = {
 
 const BN: Record<DictKey, string> = {
   tagline: 'ফ্যামিলি অপারেটিং সিস্টেম',
-  heroTitle: 'আপনি অনুপস্থিত থাকলে, আপনার পরিবার কি সবকিছু খুঁজে পাবে?',
+  heroTitle: 'আপনি না থাকলে, পরিবার কি সব খুঁজে পাবে?',
   heroSub:
     'AMANA শুধু কাগজপত্র জমা রাখে না। পরিবারের কী আছে, প্রমাণ কোথায়, প্রতিটি রেকর্ড কে দেখতে পারবে, কী এখনো বাকি, আর এরপর কী করতে হবে — জমির খতিয়ান থেকে জীবন বীমা পর্যন্ত, বাংলায় ও ইংরেজিতে।',
   enterDemo: 'ডেমোতে ঢুকুন',
@@ -144,7 +145,7 @@ const BN: Record<DictKey, string> = {
   signOut: 'সাইন আউট',
   demoMode: 'ডেমো মোড',
   liveMode: 'লাইভ',
-  demoBadgeHint: 'কৃত্রিম পরিবার · বদলাতে ট্যাপ করুন',
+  demoBadgeHint: 'সিনথেটিক পরিবার · বদলাতে চাপ দিন',
   search: 'রেকর্ড খুঁজুন…',
   addRecord: 'রেকর্ড যোগ করুন',
   upload: 'আপলোড',
@@ -171,22 +172,23 @@ export function t(lang: Lang, key: DictKey): string {
   return (lang === 'bn' ? BN : EN)[key];
 }
 
-export const CATEGORY_LABELS: Record<string, { en: string; bn: string }> = {
-  LAND: { en: 'Land & Property', bn: 'জমি ও সম্পত্তি' },
-  FINANCIAL: { en: 'Financial', bn: 'আর্থিক' },
-  DEBT: { en: 'Debts & Receivables', bn: 'ঋণ ও পাওনা' },
-  INSURANCE: { en: 'Insurance', bn: 'বীমা' },
-  IDENTITY: { en: 'Identity & Legal', bn: 'পরিচয় ও আইনি' },
-  CONTACTS: { en: 'Important Contacts', bn: 'গুরুত্বপূর্ণ যোগাযোগ' },
-  INSTRUCTIONS: { en: 'Personal Instructions', bn: 'ব্যক্তিগত নির্দেশনা' },
+export const CATEGORY_LABELS: Record<string, { en: string; bn: string; hintEn: string; hintBn: string }> = {
+  LAND: { en: 'Land & Property', bn: 'জমি ও সম্পত্তি', hintEn: 'Khatian, mutation, deed', hintBn: 'খতিয়ান, মিউটেশন, দলিল' },
+  FINANCIAL: { en: 'Financial References', bn: 'আর্থিক তথ্য', hintEn: 'Bank, DPS — reference only, never passwords', hintBn: 'ব্যাংক, ডিপিএস — শুধু রেফারেন্স, কখনো পাসওয়ার্ড নয়' },
+  DEBT: { en: 'Debts & Loans', bn: 'ঋণ', hintEn: 'Home loan, EMI, receivables', hintBn: 'বাড়ির লোন, ইএমআই, পাওনা' },
+  INSURANCE: { en: 'Insurance', bn: 'বিমা', hintEn: 'Jiban Bima, health cover', hintBn: 'জীবন বিমা, স্বাস্থ্য বীমা' },
+  IDENTITY: { en: 'Identity & Legal', bn: 'পরিচয় ও আইনি', hintEn: 'NID, passport, certificates', hintBn: 'এনআইডি, পাসপোর্ট, সনদ' },
+  CONTACTS: { en: 'Important Contacts', bn: 'গুরুত্বপূর্ণ যোগাযোগ', hintEn: 'Lawyer, bank RM, doctor', hintBn: 'আইনজীবী, ব্যাংক আরএম, ডাক্তার' },
+  INSTRUCTIONS: { en: 'Personal Instructions', bn: 'ব্যক্তিগত নির্দেশনা', hintEn: 'First steps if you are unavailable', hintBn: 'আপনি অনুপস্থিত থাকলে প্রথম ধাপ' },
 };
 
 export const STATUS_LABELS: Record<string, { en: string; bn: string }> = {
   COMPLETE: { en: 'Complete', bn: 'সম্পূর্ণ' },
   NEEDS_EVIDENCE: { en: 'Needs evidence', bn: 'প্রমাণ দরকার' },
-  REVIEW_NEEDED: { en: 'Review needed', bn: 'পর্যালোচনা দরকার' },
-  OUTDATED: { en: 'Outdated', bn: 'পুরনো' },
+  REVIEW_NEEDED: { en: 'Needs review', bn: 'রিভিউ দরকার' },
+  OUTDATED: { en: 'Outdated', bn: 'মেয়াদ শেষ' },
   MISSING: { en: 'Missing', bn: 'নেই' },
+  LOCKED: { en: 'Locked', bn: 'লক করা' },
 };
 
 export function categoryLabel(lang: Lang, category: string): string {
@@ -194,7 +196,69 @@ export function categoryLabel(lang: Lang, category: string): string {
   return entry ? (lang === 'bn' ? entry.bn : entry.en) : category;
 }
 
+export function categoryHint(lang: Lang, category: string): string {
+  const entry = CATEGORY_LABELS[category];
+  return entry ? (lang === 'bn' ? entry.hintBn : entry.hintEn) : '';
+}
+
 export function statusLabel(lang: Lang, status: string): string {
   const entry = STATUS_LABELS[status];
   return entry ? (lang === 'bn' ? entry.bn : entry.en) : status;
 }
+
+// ---------------------------------------------------------------------------
+// Guided demo tour — 6 steps, EN + BN (copy from the live app).
+// ---------------------------------------------------------------------------
+
+export interface TourStep {
+  screen: 'dashboard' | 'map' | 'records' | 'readiness' | 'actions' | 'ai';
+  titleEn: string;
+  titleBn: string;
+  textEn: string;
+  textBn: string;
+}
+
+export const TOUR_STEPS: TourStep[] = [
+  {
+    screen: 'dashboard',
+    titleEn: '1 · The problem in one number',
+    titleBn: '১ · সমস্যাটা একটা সংখ্যায়',
+    textEn: 'Readiness 0–100 with reasons. Judges see the gap before any feature tour.',
+    textBn: 'প্রস্তুতি ০–১০০, কারণসহ। বিচারকরা ফিচার দেখার আগেই ফাঁকটা দেখতে পান।',
+  },
+  {
+    screen: 'map',
+    titleEn: '2 · Evidence Map (60s)',
+    titleBn: '২ · এভিডেন্স ম্যাপ (৬০ সেকেন্ড)',
+    textEn: 'Category → record → evidence → people. Pulsing amber nodes are gaps. This is the signature.',
+    textBn: 'ক্যাটাগরি → রেকর্ড → প্রমাণ → মানুষ। ঝাপসা হলুদ নোড মানেই ফাঁক। এটাই স্বাক্ষর বৈশিষ্ট্য।',
+  },
+  {
+    screen: 'records',
+    titleEn: '3 · Permission denial, live (45s)',
+    titleBn: '৩ · অনুমতি না থাকলে আটকে যায়, লাইভ (৪৫ সেকেন্ড)',
+    textEn: 'Switch person to Tanvir (son), then tap a locked record — the server blocks it and logs the attempt.',
+    textBn: 'তানভীর (ছেলে) হয়ে সাইন ইন করুন, তারপর লক করা রেকর্ডে চাপ দিন — সার্ভার আটকে দেবে আর লগ করবে।',
+  },
+  {
+    screen: 'readiness',
+    titleEn: '4 · Fix a gap (45s)',
+    titleBn: '৪ · একটা ফাঁক ঠিক করুন (৪৫ সেকেন্ড)',
+    textEn: 'Every reason has a Fix button. Upload the missing mutation evidence and watch the score move.',
+    textBn: 'প্রতিটি কারণের সঙ্গে Fix বোতাম আছে। বাকি মিউটেশনের প্রমাণ আপলোড করুন, স্কোর বাড়তে দেখুন।',
+  },
+  {
+    screen: 'actions',
+    titleEn: '5 · Action Center (45s)',
+    titleBn: '৫ · অ্যাকশন সেন্টার (৪৫ সেকেন্ড)',
+    textEn: "Hospitalisation checklist with assignees — the 'what next' no vault gives.",
+    textBn: 'হাসপাতালে ভর্তির চেকলিস্ট, দায়িত্বপ্রাপ্তসহ — “এরপর কী” যা কোনো ভল্ট দেয় না।',
+  },
+  {
+    screen: 'ai',
+    titleEn: '6 · AI with sources (45s)',
+    titleBn: '৬ · উৎসসহ এআই (৪৫ সেকেন্ড)',
+    textEn: "Ask 'Where is the land document?' — answer plus source link, only from permitted records. Try Bangla voice.",
+    textBn: 'জিজ্ঞেস করুন “জমির দলিল কোথায় আছে?” — উত্তর আর উৎসের লিঙ্ক, শুধু অনুমোদিত রেকর্ড থেকে। বাংলা কণ্ঠে চেষ্টা করুন।',
+  },
+];

@@ -1,10 +1,15 @@
 // AMANA — app store (React context).
 //
 // Owns: Demo/Live mode, theme, language, auth session, navigation, toasts,
-// and — most importantly — which API implementation the screens talk to.
+// guided demo tour, onboarding modal, and denial modal — and, most
+// importantly, which API implementation the screens talk to.
 //   Demo mode  → DemoAmanaApi (in-memory, seeded synthetic family)
 //   Live mode  → HttpAmanaApi (fetch, VITE_API_URL)
 // Screens only ever use `useApp().api` — they never know which one it is.
+//
+// Theme: Light/Dark only, no Auto. First visit follows the browser once,
+// then the choice is saved as `amana-theme-preference` and applied via
+// `data-theme` on <html> (plus the `.dark` class for Tailwind).
 
 import {
   createContext,
@@ -18,22 +23,19 @@ import {
 } from 'react';
 import { AmanaApi, getApiBaseUrl, HttpAmanaApi } from './api';
 import { DemoAmanaApi } from './demo-service';
-import { DEMO_OWNER_ID } from './demo-data';
+import { DEMO_OTP, DEMO_OWNER_ID } from './demo-data';
+import { TOUR_STEPS } from './i18n';
 import { AppMode, Lang, Theme, User } from './types';
 
 export type Screen =
   | 'landing'
   | 'signin'
-  | 'onboarding'
   | 'dashboard'
   | 'map'
   | 'records'
   | 'record'
-  | 'record-new'
-  | 'record-edit'
   | 'vault'
   | 'family'
-  | 'permissions'
   | 'readiness'
   | 'actions'
   | 'ai'
@@ -44,12 +46,20 @@ export interface NavParams {
   recordId?: string;
   scenarioId?: string;
   aiQuestion?: string;
+  /** Family screen tab: 'members' | 'permissions'. */
+  tab?: 'members' | 'permissions';
 }
 
 interface Toast {
   id: number;
   message: string;
   kind: 'ok' | 'error';
+}
+
+export interface DenialInfo {
+  recordId: string;
+  recordTitle: string;
+  message: string;
 }
 
 interface AppState {
@@ -59,6 +69,7 @@ interface AppState {
   toggleTheme: () => void;
   lang: Lang;
   toggleLang: () => void;
+  setLang: (lang: Lang) => void;
   user: User | null;
   token: string | null;
   signIn: (user: User, token: string) => void;
@@ -72,6 +83,20 @@ interface AppState {
   navigate: (screen: Screen, params?: NavParams) => void;
   toast: (message: string, kind?: 'ok' | 'error') => void;
   toasts: Toast[];
+  // Guided 5-minute demo tour (6 steps).
+  tourActive: boolean;
+  tourStep: number;
+  startTour: () => void;
+  nextTourStep: () => void;
+  prevTourStep: () => void;
+  endTour: () => void;
+  // Demo welcome modal, shown once after a Demo OTP sign-in.
+  showOnboarding: boolean;
+  setShowOnboarding: (show: boolean) => void;
+  // "Blocked by the server" denial modal.
+  denial: DenialInfo | null;
+  openDenial: (info: DenialInfo) => void;
+  closeDenial: () => void;
 }
 
 const AppContext = createContext<AppState | null>(null);
@@ -86,9 +111,9 @@ function readStored<T>(key: string, fallback: T): T {
 }
 
 function initialTheme(): Theme {
-  const saved = readStored<Theme | null>('amana.theme', null);
+  const saved = readStored<Theme | null>('amana-theme-preference', null);
   if (saved === 'light' || saved === 'dark') return saved;
-  // First visit: follow the browser, but there is no Auto toggle —
+  // First visit only: follow the browser. There is no Auto toggle —
   // the user can still switch Light/Dark manually afterwards.
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
@@ -114,6 +139,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>('landing');
   const [params, setParams] = useState<NavParams>({});
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [tourActive, setTourActive] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [denial, setDenial] = useState<DenialInfo | null>(null);
 
   // The Demo API instance lives for the whole session (its in-memory DB is
   // the demo state). The HTTP client is stateless and cheap to rebuild.
@@ -130,7 +159,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('amana.theme', JSON.stringify(theme));
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('amana-theme-preference', JSON.stringify(theme));
   }, [theme]);
 
   useEffect(() => {
@@ -152,18 +182,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, []);
 
+  const endTour = useCallback(() => {
+    setTourActive(false);
+    setTourStep(0);
+  }, []);
+
   const setMode = useCallback((next: AppMode) => {
     setModeState(next);
     localStorage.setItem('amana.mode', JSON.stringify(next));
     // A mode switch ends the session — Demo personas and Live accounts
-    // are never mixed.
+    // are never mixed — and clears the tour and any open record.
     setUser(null);
     setToken(null);
     localStorage.removeItem('amana.user');
     localStorage.removeItem('amana.token');
-    setScreen('landing');
+    endTour();
+    setDenial(null);
+    setScreen('signin');
     setParams({});
-  }, []);
+  }, [endTour]);
 
   const toggleTheme = useCallback(() => {
     setTheme((t) => (t === 'light' ? 'dark' : 'light'));
@@ -178,6 +215,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToken(nextToken);
     localStorage.setItem('amana.user', JSON.stringify(nextUser));
     localStorage.setItem('amana.token', JSON.stringify(nextToken));
+    // Signing in sets the language from the member's preference.
+    if (nextUser.language === 'en' || nextUser.language === 'bn') {
+      setLang(nextUser.language);
+    }
     if (demoApiRef.current) demoApiRef.current.setActor(nextUser.id);
   }, []);
 
@@ -186,9 +227,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToken(null);
     localStorage.removeItem('amana.user');
     localStorage.removeItem('amana.token');
+    endTour();
     setScreen('landing');
     setParams({});
-  }, []);
+  }, [endTour]);
 
   const switchPersona = useCallback(
     (userId: string) => {
@@ -199,6 +241,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void demoApiRef.current.getProfile().then((profile) => {
         setUser(profile);
         localStorage.setItem('amana.user', JSON.stringify(profile));
+        if (profile.language === 'en' || profile.language === 'bn') {
+          setLang(profile.language);
+        }
       });
     },
     [mode],
@@ -206,9 +251,59 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetDemo = useCallback(() => {
     demoApiRef.current?.reset();
+    endTour();
     setScreen('dashboard');
     setParams({});
-  }, []);
+  }, [endTour]);
+
+  /** Start the guided 5-minute demo tour. The tour always runs on Demo:
+   *  from Live it switches to Demo and signs in as the owner; from the
+   *  landing page it enters Demo as the owner. */
+  const startTour = useCallback(() => {
+    const demoApi = demoApiRef.current;
+    if (!demoApi) return;
+    const enterAsOwner = async () => {
+      if (mode !== 'demo') {
+        setModeState('demo');
+        localStorage.setItem('amana.mode', JSON.stringify('demo'));
+      }
+      try {
+        const { user: owner, token } = await demoApi.verifyOtp(DEMO_OWNER_ID, DEMO_OTP);
+        signIn(owner, token);
+      } catch {
+        demoApi.setActor(DEMO_OWNER_ID);
+        const owner = await demoApi.getProfile();
+        signIn(owner, `demo-${owner.id}`);
+      }
+      setTourStep(0);
+      setTourActive(true);
+      navigate(TOUR_STEPS[0].screen);
+    };
+    void enterAsOwner();
+  }, [mode, navigate, signIn]);
+
+  const nextTourStep = useCallback(() => {
+    setTourStep((step) => {
+      const next = step + 1;
+      if (next >= TOUR_STEPS.length) {
+        setTourActive(false);
+        return 0;
+      }
+      navigate(TOUR_STEPS[next].screen);
+      return next;
+    });
+  }, [navigate]);
+
+  const prevTourStep = useCallback(() => {
+    setTourStep((step) => {
+      const prev = Math.max(0, step - 1);
+      navigate(TOUR_STEPS[prev].screen);
+      return prev;
+    });
+  }, [navigate]);
+
+  const openDenial = useCallback((info: DenialInfo) => setDenial(info), []);
+  const closeDenial = useCallback(() => setDenial(null), []);
 
   const value: AppState = {
     mode,
@@ -217,6 +312,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toggleTheme,
     lang,
     toggleLang,
+    setLang,
     user,
     token,
     signIn,
@@ -229,6 +325,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     navigate,
     toast,
     toasts,
+    tourActive,
+    tourStep,
+    startTour,
+    nextTourStep,
+    prevTourStep,
+    endTour,
+    showOnboarding,
+    setShowOnboarding,
+    denial,
+    openDenial,
+    closeDenial,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

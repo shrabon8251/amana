@@ -61,6 +61,7 @@ export function computeReadiness(input: ReadinessInputs): ReadinessResult {
       messageEn: `“${rec.title}” has no supporting evidence attached.`,
       messageBn: `“${rec.title}”-এর কোনো সহায়ক প্রমাণ সংযুক্ত নেই।`,
       fixTarget: 'vault',
+      fixRecordId: rec.id,
       fixLabelEn: 'Upload evidence',
       fixLabelBn: 'প্রমাণ আপলোড করুন',
     });
@@ -114,6 +115,7 @@ export function computeReadiness(input: ReadinessInputs): ReadinessResult {
       messageEn: `“${rec.title}” has not been reviewed in over 6 months.`,
       messageBn: `“${rec.title}” ৬ মাসের বেশি সময় ধরে পর্যালোচনা করা হয়নি।`,
       fixTarget: 'records',
+      fixRecordId: rec.id,
       fixLabelEn: 'Review record',
       fixLabelBn: 'রেকর্ড পর্যালোচনা করুন',
     });

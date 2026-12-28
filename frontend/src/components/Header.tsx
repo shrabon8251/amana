@@ -1,240 +1,186 @@
-// AMANA — top header, shown on every screen.
-// Contains: logo, Demo/Live switch, Light/Dark theme toggle, EN/বাংলা
-// language toggle, notifications bell, and the user menu (persona switch
-// in Demo mode, sign out). No Auto theme option — Light/Dark only.
+// AMANA — header, every screen.
+// Minimal (signed-out): wordmark + Light/Dark + EN/বাংলা toggles.
+// In-app: screen name + "Demo Mode/Live Mode · {actor name}", toggles,
+// notifications bell, actor menu (Switch person / Settings / Sign out).
+// Mobile: AMANA + toggles + actor avatar button.
 
 import { useEffect, useRef, useState } from 'react';
+import type { Screen } from '../lib/store';
 import { useApp } from '../lib/store';
 import { t } from '../lib/i18n';
-import { AppNotification } from '../lib/types';
-import { DEMO_USERS } from '../lib/demo-data';
+import { Avatar, ModeSwitch, TopControls } from './bits';
+import type { FamilyMember } from '../lib/types';
+
+const SCREEN_TITLES: Record<Screen, 'navDashboard' | 'navMap' | 'navRecords' | 'navVault' | 'navFamily' | 'navReadiness' | 'navActions' | 'navAi' | 'navActivity' | 'navSettings' | 'signIn'> = {
+  landing: 'navDashboard',
+  signin: 'signIn',
+  dashboard: 'navDashboard',
+  map: 'navMap',
+  records: 'navRecords',
+  record: 'navRecords',
+  vault: 'navVault',
+  family: 'navFamily',
+  readiness: 'navReadiness',
+  actions: 'navActions',
+  ai: 'navAi',
+  activity: 'navActivity',
+  settings: 'navSettings',
+};
 
 export default function Header({ minimal = false }: { minimal?: boolean }) {
-  const {
-    mode,
-    setMode,
-    theme,
-    toggleTheme,
-    lang,
-    toggleLang,
-    user,
-    navigate,
-    signOut,
-    switchPersona,
-    api,
-    toast,
-  } = useApp();
-  const [notifs, setNotifs] = useState<AppNotification[]>([]);
-  const [bellOpen, setBellOpen] = useState(false);
-  const [userOpen, setUserOpen] = useState(false);
-  const bellRef = useRef<HTMLDivElement>(null);
+  const { lang, mode, user, screen, navigate, api, switchPersona, signOut } = useApp();
+  const [unread, setUnread] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [members, setMembers] = useState<FamilyMember[]>([]);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (minimal || !user) return;
-    api
+    if (!user) return;
+    let alive = true;
+    void api
       .listNotifications()
-      .then(setNotifs)
+      .then((notes) => {
+        if (alive) setUnread(notes.filter((n) => !n.read).length);
+      })
       .catch(() => undefined);
-  }, [api, minimal, user]);
+    return () => {
+      alive = false;
+    };
+  }, [api, user, screen]);
+
+  useEffect(() => {
+    if (!menuOpen || mode !== 'demo' || !user) return;
+    void api
+      .listFamily()
+      .then(setMembers)
+      .catch(() => undefined);
+  }, [menuOpen, mode, user, api]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
-        setBellOpen(false);
-        setUserOpen(false);
-      }
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
 
-  const unread = notifs.filter((n) => !n.read).length;
+  const firstName = user?.name.split(' ')[0] ?? '';
+
+  if (minimal) {
+    return (
+      <header className="sticky top-0 z-40 border-b border-[#d7deea] bg-[#e8efff]/90 backdrop-blur dark:border-slate-700/60 dark:bg-[#0d1730]/90">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <button type="button" onClick={() => navigate('landing')} className="font-display text-lg font-bold tracking-[0.2em]">
+            AMANA
+          </button>
+          <TopControls />
+        </div>
+      </header>
+    );
+  }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-navy-950/90">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <button
-          onClick={() => navigate(user ? 'dashboard' : 'landing')}
-          className="flex items-center gap-2"
-        >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold text-white">
-            A
-          </span>
-          <span className="text-left leading-tight">
-            <span className="block text-base font-bold tracking-wide text-slate-900 dark:text-white">
-              AMANA
-            </span>
-            <span className="hidden text-[11px] text-slate-500 sm:block dark:text-slate-400">
-              {t(lang, 'tagline')}
-            </span>
-          </span>
-        </button>
-
-        <div className="flex-1" />
-
-        {/* Demo / Live switch */}
-        <div
-          className="flex items-center rounded-full border border-slate-300 p-0.5 dark:border-slate-600"
-          role="group"
-          aria-label="Mode"
-        >
-          <button
-            onClick={() => setMode('demo')}
-            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-              mode === 'demo'
-                ? 'bg-gold-400 text-navy-950'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            Demo
+    <header className="sticky top-0 z-40 border-b border-[#d7deea] bg-[#e8efff]/90 backdrop-blur dark:border-slate-700/60 dark:bg-[#0d1730]/90">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <button type="button" onClick={() => navigate('dashboard')} className="font-display text-lg font-bold tracking-[0.2em]">
+            AMANA
           </button>
-          <button
-            onClick={() => setMode('live')}
-            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-              mode === 'live'
-                ? 'bg-brand-600 text-white'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            Live
-          </button>
+          <span className="hidden truncate text-sm text-[#52627a] dark:text-[#a8b3c7] md:inline">
+            {t(lang, SCREEN_TITLES[screen])} · {mode === 'demo' ? t(lang, 'demoMode') : t(lang, 'liveMode')} · {user?.name}
+          </span>
         </div>
 
-        {/* Light / Dark toggle — no Auto option */}
-        <button
-          onClick={toggleTheme}
-          className="btn-ghost !px-3 !py-1.5"
-          aria-label="Toggle light / dark theme"
-          title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
-        >
-          {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
-        </button>
-
-        {/* Language toggle */}
-        <button
-          onClick={toggleLang}
-          className="btn-ghost !px-3 !py-1.5"
-          aria-label="Switch language"
-        >
-          {lang === 'en' ? 'বাংলা' : 'English'}
-        </button>
-
-        {!minimal && user && (
-          <div className="relative" ref={bellRef}>
-            <button
-              onClick={() => {
-                setBellOpen((v) => !v);
-                setUserOpen(false);
-              }}
-              className="relative rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-navy-900"
-              aria-label="Notifications"
-            >
-              🔔
-              {unread > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                  {unread}
-                </span>
-              )}
-            </button>
-            {bellOpen && (
-              <div className="card absolute right-0 mt-2 w-80 p-2">
-                {notifs.length === 0 && (
-                  <p className="px-3 py-4 text-sm text-slate-500">No notifications.</p>
-                )}
-                {notifs.slice(0, 6).map((n) => (
-                  <button
-                    key={n.id}
-                    onClick={() => {
-                      void api.markNotificationRead(n.id);
-                      setNotifs((prev) =>
-                        prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
-                      );
-                      if (n.linkScreen) navigate(n.linkScreen as never);
-                      setBellOpen(false);
-                    }}
-                    className="block w-full rounded-xl px-3 py-2.5 text-left hover:bg-slate-100 dark:hover:bg-navy-800"
-                  >
-                    <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">
-                      {lang === 'bn' ? n.titleBn : n.titleEn}
-                      {!n.read && <span className="ml-2 text-brand-600">●</span>}
-                    </span>
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {lang === 'bn' ? n.bodyBn : n.bodyEn}
-                    </span>
-                  </button>
-                ))}
-              </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden sm:inline">
+            <ModeSwitch compact />
+          </span>
+          <TopControls />
+          <button
+            type="button"
+            onClick={() => navigate('activity')}
+            className="relative rounded-full border border-[#d7deea] bg-white p-2 text-[#172033] transition hover:bg-[#f5f7fb] dark:border-slate-600 dark:bg-[#121c31] dark:text-[#f1f5f9]"
+            aria-label="Notifications"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+            {unread > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                {unread}
+              </span>
             )}
-          </div>
-        )}
-
-        {!minimal && user && (
-          <div className="relative" ref={bellRef}>
+          </button>
+          <div className="relative" ref={menuRef}>
             <button
-              onClick={() => {
-                setUserOpen((v) => !v);
-                setBellOpen(false);
-              }}
-              className="flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium dark:border-slate-600 dark:bg-navy-900"
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="flex items-center gap-2 rounded-full border border-[#d7deea] bg-white py-1 pl-1 pr-2 text-sm font-medium transition hover:bg-[#f5f7fb] dark:border-slate-600 dark:bg-[#121c31] dark:hover:bg-[#16233f]"
+              aria-label="Account menu"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-900 dark:text-brand-200">
-                {user.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}
-              </span>
-              <span className="hidden text-slate-800 sm:block dark:text-slate-100">
-                {user.name.split(' ')[0]}
-              </span>
+              <Avatar name={user?.name ?? '?'} size={28} />
+              <span className="hidden sm:inline">{firstName}</span>
             </button>
-            {userOpen && (
-              <div className="card absolute right-0 mt-2 w-64 p-2">
-                <p className="px-3 py-2 text-sm">
-                  <span className="block font-semibold text-slate-900 dark:text-white">
-                    {user.name}
-                  </span>
-                  <span className="block text-xs text-slate-500">{user.email}</span>
-                  <span className="block text-xs text-slate-500">
-                    {user.role} · {mode === 'demo' ? 'Demo persona' : 'Live account'}
-                  </span>
+            {menuOpen && (
+              <div className="card absolute right-0 top-full z-50 mt-2 w-64 p-2">
+                <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-[#52627a] dark:text-[#a8b3c7]">
+                  {user?.name}
                 </p>
-                {mode === 'demo' && (
-                  <div className="border-t border-slate-200 px-3 py-2 dark:border-slate-700">
-                    <p className="mb-1.5 text-xs font-semibold text-slate-500">
-                      Switch person (demo)
+                {mode === 'demo' && members.length > 0 && (
+                  <>
+                    <p className="px-2 pb-1 text-xs text-[#52627a] dark:text-[#a8b3c7]">
+                      {lang === 'bn' ? 'ব্যক্তি বদলান' : 'Switch person'}
                     </p>
-                    {DEMO_USERS.map((p) => (
-                      <button
-                        key={p.id}
-                        onClick={() => {
-                          switchPersona(p.id);
-                          setUserOpen(false);
-                          toast(`Signed in as ${p.name} (demo)`);
-                        }}
-                        className={`block w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-100 dark:hover:bg-navy-800 ${
-                          p.id === user.id ? 'font-semibold text-brand-700 dark:text-brand-300' : ''
-                        }`}
-                      >
-                        {p.name} — {p.role === 'OWNER' ? 'Owner' : 'Family member'}
-                      </button>
-                    ))}
-                  </div>
+                    {members
+                      .filter((m) => m.status === 'ACTIVE')
+                      .map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            if (m.userId !== user?.id) {
+                              switchPersona(m.userId);
+                              navigate('dashboard');
+                            }
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[#f5f7fb] dark:hover:bg-[#16233f]"
+                        >
+                          <Avatar name={m.name} size={24} />
+                          <span className="min-w-0 flex-1 truncate">
+                            {m.name}
+                            {m.userId === user?.id ? ' ✓' : ''}
+                          </span>
+                          <span className="text-xs text-[#52627a] dark:text-[#a8b3c7]">{m.relationship}</span>
+                        </button>
+                      ))}
+                  </>
                 )}
-                <div className="border-t border-slate-200 pt-1 dark:border-slate-700">
-                  <button
-                    onClick={() => navigate('settings')}
-                    className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-navy-800"
-                  >
-                    {t(lang, 'settings')}
-                  </button>
-                  <button
-                    onClick={signOut}
-                    className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
-                  >
-                    {t(lang, 'signOut')}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate('settings');
+                  }}
+                  className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-[#f5f7fb] dark:hover:bg-[#16233f]"
+                >
+                  {t(lang, 'navSettings')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    signOut();
+                  }}
+                  className="w-full rounded-lg px-2 py-1.5 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                >
+                  {t(lang, 'signOut')}
+                </button>
               </div>
             )}
           </div>
-        )}
+        </div>
       </div>
     </header>
   );

@@ -1,20 +1,22 @@
-// AMANA — Readiness details (F7, UC-07).
-// Score breakdown by dimension + every reason with its fix action.
-// The score measures information completeness — never wealth, legal
-// ownership, or how safe a family is.
+// AMANA — Family Readiness Score.
+// "The score measures information completeness — not wealth, not legal
+// ownership. Every point has a reason and a fix below." Left: ScoreRing
+// 168px + 4 part bars + footnote "Weights (40/30/15/15) are illustrative
+// and will be tuned after user testing." Right: "What is missing — and
+// the fix" with Fix → opens the record (or the target screen).
 
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
 import { t } from '../lib/i18n';
+import { Spinner } from '../components/bits';
 import ReadinessRing from '../components/ReadinessRing';
-import { ReadinessResult } from '../lib/types';
-import { Screen } from '../lib/store';
+import type { ReadinessResult } from '../lib/types';
 
-const DIMENSIONS: { key: 'coverage' | 'evidence' | 'contacts' | 'accessFreshness'; en: string; bn: string; weight: string }[] = [
-  { key: 'coverage', en: 'Record coverage', bn: 'রেকর্ডের পরিধি', weight: '40%' },
-  { key: 'evidence', en: 'Evidence coverage', bn: 'প্রমাণের পরিধি', weight: '30%' },
-  { key: 'contacts', en: 'Trusted contacts', bn: 'বিশ্বস্ত যোগাযোগ', weight: '15%' },
-  { key: 'accessFreshness', en: 'Access & freshness', bn: 'অ্যাক্সেস ও সতেজতা', weight: '15%' },
+const DIMENSIONS: { key: 'coverage' | 'evidence' | 'contacts' | 'accessFreshness'; en: string; bn: string; weight: string; total: number }[] = [
+  { key: 'coverage', en: 'Records complete', bn: 'রেকর্ড সম্পূর্ণ', weight: '40', total: 40 },
+  { key: 'evidence', en: 'Evidence attached', bn: 'প্রমাণ সংযুক্ত', weight: '30', total: 30 },
+  { key: 'contacts', en: 'People & permission', bn: 'মানুষ ও অনুমতি', weight: '15', total: 15 },
+  { key: 'accessFreshness', en: 'Freshness', bn: 'হালনাগাদ', weight: '15', total: 15 },
 ];
 
 export default function Readiness() {
@@ -35,69 +37,93 @@ export default function Readiness() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
-  if (loading) return <p className="text-sm text-slate-500">{t(lang, 'loading')}</p>;
+  if (loading) return <Spinner />;
   if (!result) return null;
+
+  const fixReason = (reason: ReadinessResult['reasons'][number]) => {
+    if (reason.fixRecordId) {
+      navigate('records', { recordId: reason.fixRecordId });
+      return;
+    }
+    if (reason.fixTarget === 'permissions') navigate('family', { tab: 'permissions' });
+    else if (reason.fixTarget === 'vault') navigate('vault');
+    else if (reason.fixTarget === 'family') navigate('family');
+    else navigate('records');
+  };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t(lang, 'readiness')}</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-bold">{t(lang, 'readiness')}</h1>
+        <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
           {lang === 'bn'
-            ? 'এই স্কোর তথ্যের সম্পূর্ণতা মাপে — সম্পদ, আইনি মালিকানা বা পরিবার কতটা নিরাপদ, তা নয়।'
-            : 'This score measures information completeness — never wealth, legal ownership, or how safe a family is.'}
+            ? 'এই স্কোর তথ্যের সম্পূর্ণতা মাপে — সম্পদ নয়, আইনি মালিকানা নয়। প্রতিটি পয়েন্টের কারণ ও সমাধান নিচে আছে।'
+            : 'The score measures information completeness — not wealth, not legal ownership. Every point has a reason and a fix below.'}
         </p>
       </div>
 
-      <div className="card flex flex-wrap items-center gap-6 p-6">
-        <ReadinessRing score={result.score} size={140} />
-        <div className="min-w-64 flex-1 space-y-3">
-          {DIMENSIONS.map((d) => (
-            <div key={d.key}>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-700 dark:text-slate-200">
-                  {lang === 'bn' ? d.bn : d.en} <span className="text-xs text-slate-400">({d.weight})</span>
-                </span>
-                <span className="font-semibold text-slate-900 dark:text-white">{result[d.key]}%</span>
-              </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                <div
-                  className="h-full rounded-full bg-brand-500"
-                  style={{ width: `${result[d.key]}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-lg font-bold text-slate-900 dark:text-white">
-          {lang === 'bn' ? 'কী বাকি আছে — আর কী করলে স্কোর বাড়বে' : 'What is missing — and what raises the score'}
-        </h2>
-        {result.reasons.length === 0 ? (
-          <div className="card border-green-300 bg-green-50 p-5 dark:border-green-800 dark:bg-green-950/40">
-            <p className="font-semibold text-green-800 dark:text-green-200">
-              ✓ {lang === 'bn' ? 'সব ঠিক আছে — কোনো ফাঁক পাওয়া যায়নি।' : 'All good — no gaps found.'}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="card flex flex-col items-center gap-4 p-6 sm:flex-row">
+          <ReadinessRing score={result.score} size={168} />
+          <div className="w-full flex-1 space-y-3">
+            {DIMENSIONS.map((d) => {
+              const value = result[d.key];
+              const points = Math.round((value / 100) * d.total);
+              return (
+                <div key={d.key}>
+                  <div className="flex justify-between text-sm">
+                    <span>
+                      {lang === 'bn' ? d.bn : d.en}{' '}
+                      <span className="text-xs text-[#52627a] dark:text-[#a8b3c7]">({d.weight})</span>
+                    </span>
+                    <span className="font-semibold">
+                      {points}/{d.total}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                    <div
+                      className="h-full rounded-full bg-[#2457d6] dark:bg-[#60a5fa]"
+                      style={{ width: `${value}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">
+              {lang === 'bn'
+                ? 'ওজন (৪০/৩০/১৫/১৫) নির্দেশক মাত্র — ব্যবহারকারী পরীক্ষার পর ঠিক করা হবে।'
+                : 'Weights (40/30/15/15) are illustrative and will be tuned after user testing.'}
             </p>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {result.reasons.map((r, i) => (
-              <div key={`${r.code}-${i}`} className="card flex flex-wrap items-center justify-between gap-3 p-4">
-                <p className="text-sm text-slate-700 dark:text-slate-200">
-                  {lang === 'bn' ? r.messageBn : r.messageEn}
-                </p>
-                <button
-                  onClick={() => navigate(r.fixTarget as Screen)}
-                  className="btn-primary shrink-0 !py-2"
-                >
-                  {lang === 'bn' ? r.fixLabelBn : r.fixLabelEn} →
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        </div>
+
+        <div>
+          <h2 className="mb-3 text-lg font-semibold">
+            {lang === 'bn' ? 'কী বাকি আছে — আর সমাধান কী' : 'What is missing — and the fix'}
+          </h2>
+          {result.reasons.length === 0 ? (
+            <div className="card border-emerald-300 bg-emerald-50 p-5 dark:border-emerald-800 dark:bg-emerald-900/20">
+              <p className="font-semibold text-emerald-800 dark:text-emerald-200">
+                ✓ {lang === 'bn' ? 'কোনো ফাঁক নেই — পরিবার প্রস্তুত।' : 'No gaps — the family is ready.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {result.reasons.map((r, i) => (
+                <div key={`${r.code}-${i}`} className="card flex flex-wrap items-center justify-between gap-3 p-4">
+                  <p className="text-sm">{lang === 'bn' ? r.messageBn : r.messageEn}</p>
+                  <button
+                    type="button"
+                    onClick={() => fixReason(r)}
+                    className="btn-primary shrink-0 !py-2"
+                  >
+                    {lang === 'bn' ? r.fixLabelBn : r.fixLabelEn} →
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

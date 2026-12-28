@@ -1,50 +1,37 @@
 // AMANA — Evidence Map graph (F2, the signature feature).
 //
-// Desktop: four SVG columns — Category → Record → Evidence → People —
-// with curved edges. Records with no evidence get a dashed amber outline.
-// `gapsOnly` dims everything except records missing evidence.
-// Phone: the same data as a vertical tree (no tiny unreadable SVG).
+// Desktop/tablet (≥768px): React Flow, four columns —
+// Category (x=0, 190px) → Record (x=300, 250px) → Evidence (x=640, 220px,
+// dashed) → People (x=960, 200px pill with avatar). Smoothstep edges:
+// category amber animated, evidence dim, people blue with action label.
+// MiniMap bottom-right (desktop), Controls bottom-left, dotted background.
+// Nodes are not draggable. Tap a record opens it; a locked node triggers
+// the server denial. Gap = non-locked record with no evidence or status
+// other than Complete; gaps pulse amber.
+// Phone (<768px): vertical tree — category node, then indented record
+// nodes with evidence titles, "No evidence yet — gap", and people/access.
 //
-// This component only renders data it is given. The backend (or the Demo
-// service) already filtered out records the user may not see — a denied
-// record never reaches this component.
+// The screen passes ALL records (visible full + locked masked) and the
+// filters; this component builds the layout. It never fetches data.
 
-import { useMemo } from 'react';
-import {
+import { useEffect, useMemo, useState } from 'react';
+import ReactFlow, {
+  Background,
+  BackgroundVariant,
+  Controls,
+  MiniMap,
+} from 'reactflow';
+import type { Edge, Node, NodeProps } from 'reactflow';
+import 'reactflow/dist/style.css';
+import type {
   EvidenceDocument,
   FamilyMember,
   Permission,
   Record as AmanaRecord,
 } from '../lib/types';
 import { categoryLabel, statusLabel } from '../lib/i18n';
-import { Lang } from '../lib/types';
-
-interface NodePos {
-  id: string;
-  kind: 'category' | 'record' | 'evidence' | 'person';
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  label: string;
-  sub?: string;
-  tone: 'slate' | 'green' | 'amber' | 'red' | 'blue';
-  recordId?: string;
-  gap?: boolean;
-}
-
-const TONE: Record<NodePos['tone'], { fill: string; stroke: string; text: string }> = {
-  slate: { fill: '#f1f5f9', stroke: '#cbd5e1', text: '#0f172a' },
-  green: { fill: '#dcfce7', stroke: '#86efac', text: '#14532d' },
-  amber: { fill: '#fef3c7', stroke: '#fbbf24', text: '#78350f' },
-  red: { fill: '#fee2e2', stroke: '#fca5a5', text: '#7f1d1d' },
-  blue: { fill: '#dbeafe', stroke: '#93c5fd', text: '#1e3a8a' },
-};
-
-const COL_X = [8, 268, 528, 758];
-const COL_W = [220, 220, 200, 174];
-const NODE_H = 46;
-const NODE_GAP = 12;
+import { useApp } from '../lib/store';
+import { Avatar } from './bits';
 
 export interface MapData {
   records: AmanaRecord[];
@@ -53,259 +40,335 @@ export interface MapData {
   members: FamilyMember[];
 }
 
+function useIsMobile(): boolean {
+  const [mobile, setMobile] = useState(
+    () => window.matchMedia('(max-width: 767px)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return mobile;
+}
+
+type NodeData = {
+  label: string;
+  sub?: string;
+  gap?: boolean;
+  locked?: boolean;
+  tone: 'category' | 'record' | 'evidence' | 'person';
+  recordId?: string;
+  avatarName?: string;
+};
+
+function CategoryNode({ data }: NodeProps<NodeData>) {
+  return (
+    <div className="w-[190px] rounded-xl border-2 border-[#f59e0b]/60 bg-[#fef3c7] px-3 py-2.5 text-sm font-semibold text-[#92400e] dark:bg-amber-900/40 dark:text-amber-200">
+      {data.label}
+    </div>
+  );
+}
+
+function RecordNode({ data }: NodeProps<NodeData>) {
+  const { lang } = useApp();
+  return (
+    <div
+      className={`w-[250px] cursor-pointer rounded-xl border-2 bg-white px-3 py-2.5 shadow-sm dark:bg-[#121c31] ${
+        data.gap
+          ? 'animate-pulse border-[#f59e0b] ring-2 ring-[#f59e0b]/40'
+          : 'border-[#d7deea] dark:border-slate-600'
+      } ${data.locked ? 'border-red-400 dark:border-red-500/70' : ''}`}
+    >
+      <p className="text-sm font-semibold leading-snug">
+        {data.locked ? `🔒 ${lang === 'bn' ? 'লক করা রেকর্ড' : 'Locked record'}` : data.label}
+      </p>
+      {data.sub && <p className="mt-0.5 text-xs text-[#52627a] dark:text-[#a8b3c7]">{data.sub}</p>}
+      {data.gap && (
+        <p className="mt-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
+          {lang === 'bn' ? '⚠ ফাঁক — প্রমাণ নেই' : '⚠ Gap — no evidence'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EvidenceNode({ data }: NodeProps<NodeData>) {
+  return (
+    <div className="w-[220px] rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 px-3 py-2.5 dark:border-slate-500 dark:bg-[#16233f]">
+      <p className="truncate text-sm font-medium">{data.label}</p>
+      {data.sub && <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">{data.sub}</p>}
+    </div>
+  );
+}
+
+function PersonNode({ data }: NodeProps<NodeData>) {
+  return (
+    <div className="flex w-[200px] items-center gap-2 rounded-full border border-[#93c5fd] bg-[#dbeafe] px-2 py-1.5 dark:bg-[#1b3268] dark:text-[#dbeafe]">
+      <Avatar name={data.avatarName ?? data.label} size={28} />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold leading-tight">{data.label}</span>
+        {data.sub && <span className="block truncate text-[11px] leading-tight opacity-80">{data.sub}</span>}
+      </span>
+    </div>
+  );
+}
+
+const NODE_TYPES = {
+  category: CategoryNode,
+  record: RecordNode,
+  evidence: EvidenceNode,
+  person: PersonNode,
+};
+
+const CATEGORY_ORDER = ['LAND', 'FINANCIAL', 'DEBT', 'INSURANCE', 'IDENTITY', 'CONTACTS', 'INSTRUCTIONS'];
+
 export default function EvidenceMapGraph({
   data,
+  category,
   gapsOnly,
-  lang,
-  selectedId,
   onSelect,
+  onLocked,
 }: {
   data: MapData;
+  category?: string;
   gapsOnly: boolean;
-  lang: Lang;
-  selectedId?: string;
-  onSelect?: (recordId: string) => void;
+  onSelect: (record: AmanaRecord) => void;
+  onLocked: (record: AmanaRecord) => void;
 }) {
-  const { nodes, edges, height } = useMemo(() => {
-    const { records, documents, permissions, members } = data;
-    const nodes: NodePos[] = [];
-    const edges: { x1: number; y1: number; x2: number; y2: number; dim: boolean }[] = [];
+  const { lang } = useApp();
+  const isMobile = useIsMobile();
+  const { records, documents, permissions, members } = data;
 
-    const categories = Array.from(new Set(records.map((r) => r.category)));
-    const catY = new Map<string, number>();
-    categories.forEach((cat, i) => {
-      const y = 16 + i * (NODE_H + NODE_GAP);
-      catY.set(cat, y);
+  const { nodes, edges, gapCount } = useMemo(() => {
+    const isGap = (rec: AmanaRecord) =>
+      !rec.locked && (documents.filter((d) => d.recordId === rec.id).length === 0 || rec.status !== 'COMPLETE');
+    let filtered = category ? records.filter((r) => r.category === category) : [...records];
+    if (gapsOnly) filtered = filtered.filter((r) => isGap(r));
+    filtered = [...filtered].sort((a, b) => {
+      const ca = CATEGORY_ORDER.indexOf(a.category);
+      const cb = CATEGORY_ORDER.indexOf(b.category);
+      if (ca !== cb) return ca - cb;
+      return (a.locked ? 'zzzz' : a.title).localeCompare(b.locked ? 'zzzz' : b.title);
+    });
+
+    const nodes: Node<NodeData>[] = [];
+    const edges: Edge[] = [];
+    const rowY = new Map<string, number>();
+    filtered.forEach((rec, i) => {
+      const y = 20 + i * 110;
+      rowY.set(rec.id, y);
       nodes.push({
-        id: `cat-${cat}`,
-        kind: 'category',
-        x: COL_X[0],
-        y,
-        w: COL_W[0],
-        h: NODE_H,
-        label: categoryLabel(lang, cat),
-        tone: 'slate',
+        id: `rec-${rec.id}`,
+        type: 'record',
+        position: { x: 300, y },
+        data: {
+          label: rec.title,
+          sub: statusLabel(lang, rec.status),
+          gap: isGap(rec),
+          locked: rec.locked,
+          tone: 'record',
+          recordId: rec.id,
+        },
       });
     });
 
-    const recY = new Map<string, number>();
-    let recRow = 0;
-    const sortedRecords = [...records].sort((a, b) =>
-      a.category === b.category
-        ? a.title.localeCompare(b.title)
-        : a.category.localeCompare(b.category),
-    );
-    for (const rec of sortedRecords) {
-      const y = 16 + recRow * (NODE_H + NODE_GAP);
-      recRow += 1;
-      recY.set(rec.id, y);
-      const hasEvidence = documents.some((d) => d.recordId === rec.id);
-      const tone =
-        rec.status === 'COMPLETE' ? 'green' : rec.status === 'NEEDS_EVIDENCE' ? 'amber' : 'red';
+    const cats = Array.from(new Set(filtered.map((r) => r.category)));
+    cats.forEach((cat) => {
+      const rows = filtered.filter((r) => r.category === cat);
+      const first = rowY.get(rows[0].id) ?? 20;
+      const last = rowY.get(rows[rows.length - 1].id) ?? 20;
       nodes.push({
-        id: `rec-${rec.id}`,
-        kind: 'record',
-        x: COL_X[1],
-        y,
-        w: COL_W[1],
-        h: NODE_H,
-        label: rec.title,
-        sub: statusLabel(lang, rec.status),
-        tone,
-        recordId: rec.id,
-        gap: !hasEvidence,
+        id: `cat-${cat}`,
+        type: 'category',
+        position: { x: 0, y: first + (last - first) / 2 - 10 },
+        data: { label: categoryLabel(lang, cat), tone: 'category' },
       });
-      const cy = (catY.get(rec.category) ?? 16) + NODE_H / 2;
-      edges.push({
-        x1: COL_X[0] + COL_W[0],
-        y1: cy,
-        x2: COL_X[1],
-        y2: y + NODE_H / 2,
-        dim: gapsOnly && hasEvidence,
+      rows.forEach((rec) => {
+        edges.push({
+          id: `e-cat-${rec.id}`,
+          source: `cat-${cat}`,
+          target: `rec-${rec.id}`,
+          type: 'smoothstep',
+          animated: true,
+          style: { stroke: '#f59e0b', strokeWidth: 1.5 },
+        });
       });
-    }
+    });
 
-    const docY = new Map<string, number>();
-    documents.forEach((doc, i) => {
-      const y = 16 + i * (NODE_H + NODE_GAP);
-      docY.set(doc.id, y);
-      nodes.push({
-        id: `doc-${doc.id}`,
-        kind: 'evidence',
-        x: COL_X[2],
-        y,
-        w: COL_W[2],
-        h: NODE_H,
-        label: doc.filename,
-        sub: doc.reviewStatus,
-        tone: 'blue',
-      });
-      const ry = (recY.get(doc.recordId) ?? 16) + NODE_H / 2;
-      edges.push({
-        x1: COL_X[1] + COL_W[1],
-        y1: ry,
-        x2: COL_X[2],
-        y2: y + NODE_H / 2,
-        dim: gapsOnly,
+    filtered.forEach((rec) => {
+      const docs = documents.filter((d) => d.recordId === rec.id);
+      docs.forEach((doc, i) => {
+        const y = (rowY.get(rec.id) ?? 20) + i * 56;
+        nodes.push({
+          id: `doc-${doc.id}`,
+          type: 'evidence',
+          position: { x: 640, y },
+          data: { label: doc.title ?? doc.filename, sub: doc.reviewStatus, tone: 'evidence' },
+        });
+        edges.push({
+          id: `e-doc-${doc.id}`,
+          source: `rec-${rec.id}`,
+          target: `doc-${doc.id}`,
+          type: 'smoothstep',
+          style: { stroke: '#94a3b8', strokeWidth: 1.5 },
+        });
       });
     });
 
     const memberById = new Map(members.map((m) => [m.id, m]));
-    const people = Array.from(
-      new Set(permissions.filter((p) => !p.revokedAt).map((p) => p.memberId)),
-    );
-    people.forEach((memberId, i) => {
+    const personOrder: string[] = [];
+    filtered.forEach((rec) => {
+      permissions
+        .filter((p) => p.recordId === rec.id && !p.revokedAt)
+        .forEach((p) => {
+          if (!personOrder.includes(p.memberId)) personOrder.push(p.memberId);
+        });
+    });
+    personOrder.forEach((memberId, i) => {
       const member = memberById.get(memberId);
       if (!member) return;
-      const y = 16 + i * (NODE_H + NODE_GAP);
       nodes.push({
         id: `per-${memberId}`,
-        kind: 'person',
-        x: COL_X[3],
-        y,
-        w: COL_W[3],
-        h: NODE_H,
-        label: member.name,
-        sub: member.relationship,
-        tone: 'slate',
+        type: 'person',
+        position: { x: 960, y: 20 + i * 90 },
+        data: { label: member.name, sub: member.relationship, tone: 'person', avatarName: member.name },
       });
-      for (const p of permissions.filter(
-        (x) => x.memberId === memberId && !x.revokedAt,
-      )) {
-        const ry = (recY.get(p.recordId) ?? 16) + NODE_H / 2;
-        edges.push({
-          x1: COL_X[1] + COL_W[1],
-          y1: ry,
-          x2: COL_X[3],
-          y2: y + NODE_H / 2,
-          dim: gapsOnly,
+    });
+    filtered.forEach((rec) => {
+      permissions
+        .filter((p) => p.recordId === rec.id && !p.revokedAt)
+        .forEach((p) => {
+          edges.push({
+            id: `e-per-${rec.id}-${p.memberId}`,
+            source: `rec-${rec.id}`,
+            target: `per-${p.memberId}`,
+            type: 'smoothstep',
+            label: p.actions.join(' · '),
+            style: { stroke: '#60a5fa', strokeWidth: 1.5 },
+          });
         });
-      }
     });
 
-    const rows = Math.max(categories.length, recRow, documents.length, people.length, 1);
-    return { nodes, edges, height: 16 + rows * (NODE_H + NODE_GAP) + 16 };
-  }, [data, gapsOnly, lang]);
+    return { nodes, edges, gapCount: filtered.filter((r) => isGap(r)).length };
+  }, [records, documents, permissions, members, category, gapsOnly, lang]);
 
-  const curve = (e: { x1: number; y1: number; x2: number; y2: number }) => {
-    const mx = (e.x1 + e.x2) / 2;
-    return `M ${e.x1} ${e.y1} C ${mx} ${e.y1}, ${mx} ${e.y2}, ${e.x2} ${e.y2}`;
+  const visibleCount = records.filter((r) => !r.locked).length;
+
+  const handleNodeClick = (_e: unknown, node: Node<NodeData>) => {
+    if (node.type !== 'record' || !node.data.recordId) return;
+    const rec = records.find((r) => r.id === node.data.recordId);
+    if (!rec) return;
+    if (rec.locked) onLocked(rec);
+    else onSelect(rec);
   };
 
-  const dimNode = (n: NodePos) =>
-    gapsOnly && n.kind === 'record' && !n.gap ? 0.25 : 1;
-
-  return (
-    <div>
-      {/* Desktop graph */}
-      <div className="hidden overflow-x-auto md:block">
-        <svg
-          width={960}
-          height={height}
-          viewBox={`0 0 960 ${height}`}
-          className="min-w-[960px]"
-          role="img"
-          aria-label="Evidence Map"
-        >
-          {edges.map((e, i) => (
-            <path
-              key={i}
-              d={curve(e)}
-              fill="none"
-              stroke="#94a3b8"
-              strokeWidth={1.5}
-              opacity={e.dim ? 0.15 : 0.6}
-            />
-          ))}
-          {nodes.map((n) => {
-            const tone = TONE[n.tone];
-            const selected = n.recordId === selectedId;
-            return (
-              <g
-                key={n.id}
-                opacity={dimNode(n)}
-                onClick={n.recordId && onSelect ? () => onSelect(n.recordId as string) : undefined}
-                style={n.recordId && onSelect ? { cursor: 'pointer' } : undefined}
-              >
-                <rect
-                  x={n.x}
-                  y={n.y}
-                  width={n.w}
-                  height={n.h}
-                  rx={10}
-                  fill={tone.fill}
-                  stroke={selected ? '#2563eb' : tone.stroke}
-                  strokeWidth={selected ? 2.5 : 1.5}
-                  strokeDasharray={n.gap ? '5 3' : undefined}
-                />
-                <text
-                  x={n.x + 12}
-                  y={n.y + (n.sub ? 20 : 28)}
-                  fontSize={13}
-                  fontWeight={600}
-                  fill={tone.text}
-                >
-                  {n.label.length > 26 ? `${n.label.slice(0, 25)}…` : n.label}
-                </text>
-                {n.sub && (
-                  <text x={n.x + 12} y={n.y + 36} fontSize={11} fill={tone.text} opacity={0.75}>
-                    {n.sub.length > 28 ? `${n.sub.slice(0, 27)}…` : n.sub}
-                  </text>
-                )}
-                {n.gap && (
-                  <text x={n.x + n.w - 12} y={n.y + 18} fontSize={11} textAnchor="end" fill="#b45309" fontWeight={700}>
-                    ⚠ gap
-                  </text>
-                )}
-              </g>
+  if (isMobile) {
+    const cats = Array.from(new Set(records.map((r) => r.category)));
+    const shownCats = category ? cats.filter((c) => c === category) : cats;
+    return (
+      <div className="space-y-4">
+        {shownCats.map((cat) => {
+          let catRecords = records.filter((r) => r.category === cat);
+          if (gapsOnly) {
+            catRecords = catRecords.filter(
+              (r) => !r.locked && (documents.filter((d) => d.recordId === r.id).length === 0 || r.status !== 'COMPLETE'),
             );
-          })}
-        </svg>
-      </div>
-
-      {/* Phone vertical tree */}
-      <div className="space-y-4 md:hidden">
-        {Array.from(new Set(data.records.map((r) => r.category))).map((cat) => (
-          <div key={cat} className="card p-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-              {categoryLabel(lang, cat)}
-            </p>
-            <div className="mt-2 space-y-2">
-              {data.records
-                .filter((r) => r.category === cat)
-                .map((rec) => {
-                  const docs = data.documents.filter((d) => d.recordId === rec.id);
-                  const people = data.permissions
+          }
+          if (catRecords.length === 0) return null;
+          return (
+            <div key={cat} className="card p-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#52627a] dark:text-[#a8b3c7]">
+                {categoryLabel(lang, cat)}
+              </p>
+              <div className="mt-2 space-y-2">
+                {catRecords.map((rec) => {
+                  const docs = documents.filter((d) => d.recordId === rec.id);
+                  const people = permissions
                     .filter((p) => p.recordId === rec.id && !p.revokedAt)
-                    .map((p) => p.memberName);
-                  const gap = docs.length === 0;
-                  if (gapsOnly && !gap) return null;
+                    .map((p) => `${p.memberName} (${p.actions.join('+')})`);
+                  const gap = !rec.locked && (docs.length === 0 || rec.status !== 'COMPLETE');
                   return (
                     <button
                       key={rec.id}
-                      onClick={() => onSelect?.(rec.id)}
-                      className="block w-full rounded-xl border border-slate-200 p-3 text-left dark:border-slate-700"
+                      type="button"
+                      onClick={() => (rec.locked ? onLocked(rec) : onSelect(rec))}
+                      className={`block w-full rounded-xl border p-3 text-left ${
+                        gap
+                          ? 'animate-pulse border-[#f59e0b] ring-1 ring-[#f59e0b]/40'
+                          : 'border-[#d7deea] dark:border-slate-600'
+                      }`}
                     >
                       <span className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold">{rec.title}</span>
-                        <span className="chip bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="text-sm font-semibold">
+                          {rec.locked ? `🔒 ${lang === 'bn' ? 'লক করা রেকর্ড' : 'Locked record'}` : rec.title}
+                        </span>
+                        <span className="chip bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-200">
                           {statusLabel(lang, rec.status)}
                         </span>
                       </span>
-                      <span className="mt-1 block text-xs text-slate-500">
-                        {gap
-                          ? lang === 'bn'
-                            ? '⚠ কোনো প্রমাণ সংযুক্ত নেই'
-                            : '⚠ No evidence attached'
-                          : `📄 ${docs.length} evidence · 👥 ${people.join(', ') || 'owner only'}`}
-                      </span>
+                      {!rec.locked && (
+                        <span className="mt-1 block text-xs text-[#52627a] dark:text-[#a8b3c7]">
+                          {docs.length === 0
+                            ? lang === 'bn'
+                              ? '⚠ এখনো কোনো প্রমাণ নেই — ফাঁক'
+                              : '⚠ No evidence yet — gap'
+                            : docs.map((d) => d.title ?? d.filename).join(', ')}
+                          {people.length > 0 && ` · ${people.join(', ')}`}
+                        </span>
+                      )}
+                      {rec.locked && (
+                        <span className="mt-1 block text-xs text-red-600 dark:text-red-400">
+                          {lang === 'bn' ? 'খোলার চেষ্টা করুন →' : 'Try to open →'}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+    );
+  }
+
+  return (
+    <div className="relative h-[560px] overflow-hidden rounded-[20px] border border-[#d7deea] bg-white dark:border-slate-700/60 dark:bg-[#121c31]">
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={NODE_TYPES}
+        onNodeClick={handleNodeClick}
+        fitView
+        fitViewOptions={{ maxZoom: 0.95 }}
+        minZoom={0.15}
+        maxZoom={1.8}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        elementsSelectable={false}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
+        <Controls position="bottom-left" />
+        <div className="absolute right-3 top-3 z-10 hidden rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold shadow dark:bg-[#16233f]/90 lg:block">
+          {lang === 'bn'
+            ? `${visibleCount}টি রেকর্ড · ${gapCount}টি ফাঁক`
+            : `${visibleCount} records · ${gapCount} gaps`}
+        </div>
+        <div className="hidden lg:block">
+          <MiniMap
+            position="bottom-right"
+            nodeColor={(n) => {
+              if (n.type === 'record') return (n.data as NodeData).gap ? '#f59e0b' : '#60a5fa';
+              if (n.type === 'category') return '#f59e0b';
+              if (n.type === 'person') return '#60a5fa';
+              return '#94a3b8';
+            }}
+          />
+        </div>
+      </ReactFlow>
     </div>
   );
 }
