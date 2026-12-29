@@ -19,7 +19,7 @@ export default function DemoModeBadge() {
         onClick={() => setOpen(true)}
         className={`fixed z-40 flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold shadow-lg transition ${
           isDemo
-            ? 'bottom-20 right-4 bg-[#fef3c7] text-[#92400e] ring-1 ring-[#f59e0b]/50 lg:bottom-6 lg:left-4 lg:right-auto'
+            ? 'bottom-20 right-4 bg-[#fef3c7] text-[#92400e] ring-1 ring-[#f59e0b]/50 lg:bottom-6'
             : 'bottom-20 right-4 bg-[#dfe9ff] text-[#2457d6] ring-1 ring-[#2457d6]/30 lg:bottom-6 lg:left-4 lg:right-auto'
         }`}
         aria-label={isDemo ? 'Demo mode — tap to switch' : 'Live mode — tap to switch'}
