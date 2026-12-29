@@ -1,7 +1,8 @@
 // AMANA — Demo-mode service (DEMO MODE ONLY).
 //
 // Implements the exact same `AmanaApi` interface as the HTTP client, but
-// keeps everything in memory, seeded from src/lib/demo-data.ts.
+// keeps state in memory, seeded from src/lib/demo-data.ts. AI can also
+// use the local backend when both the browser and API are on localhost.
 // The frontend never knows which implementation it is talking to — the
 // store picks this one in Demo mode and HttpAmanaApi in Live mode.
 //
@@ -23,7 +24,7 @@
 // simulate missed check-in — are implemented here for Demo mode. The HTTP
 // client throws a clear 501 for them until the contract gains endpoints.
 
-import { AmanaApi } from './api';
+import { AmanaApi, getApiBaseUrl } from './api';
 import { computeReadiness } from './readiness';
 import {
   AccessRequest,
@@ -735,7 +736,61 @@ export class DemoAmanaApi implements AmanaApi {
     return this.getChecklist(scenarioId);
   }
 
-  // -- AI Assistant (permission-aware, demo keyword retrieval) -----------------------------------------
+  // -- AI Assistant -------------------------------------------------------------------------------
+
+  private async askLocalGroq(question: string, visible: Record[]) {
+    const localHosts = ['localhost', '127.0.0.1'];
+    try {
+      const backend = new URL(getApiBaseUrl());
+      if (window.location.protocol !== 'http:' || !localHosts.includes(window.location.hostname)
+          || backend.protocol !== 'http:' || !localHosts.includes(backend.hostname)) return null;
+
+      // Use only the built-in synthetic fixture for cloud context. Local edits,
+      // uploads and newly created records stay in the browser.
+      const visibleIds = new Set(visible.map((record) => record.id));
+      const isDefinition = /^\s*what (?:is|are) (?:an?\s+)/i.test(question)
+        || /(?:কাকে বলে|কী\s*[?।]?$)/.test(question);
+      const commonWords = new Set(['what', 'the', 'for', 'and', 'about', 'my', 'our', 'is', 'reference', 'number']);
+      const tokens = (question.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])
+        .filter((word) => word.length > 2 && !commonWords.has(word));
+      const matches = isDefinition ? [] : DEMO_RECORDS.filter((record) => visibleIds.has(record.id))
+        .map((record) => {
+          const hay = [record.title, record.description, record.category, record.reference, record.institution]
+            .join(' ').toLowerCase();
+          return { record, hits: tokens.filter((word) => hay.includes(word)).length };
+        })
+        .filter(({ hits }) => hits > 0)
+        .sort((a, b) => b.hits - a.hits);
+      const top = matches.filter(({ hits }) => hits === matches[0]?.hits).slice(0, 3);
+      const response = await fetch(new URL('/api/ai/demo-chat', backend), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        signal: AbortSignal.timeout(7000),
+        body: JSON.stringify({
+          question,
+          records: top.map(({ record }) => {
+            const files = DEMO_DOCUMENTS.filter((doc) => doc.recordId === record.id).map((doc) => doc.title ?? doc.filename);
+            return [record.title, record.description, record.reference && `Reference: ${record.reference}`,
+              files.length > 0 && `Evidence: ${files.join(', ')}`].filter(Boolean).join('\n');
+          }),
+        }),
+      });
+      if (!response.ok) return null;
+      const result = await response.json();
+      if (typeof result?.answer !== 'string' || !result.answer.trim() || typeof result.notFound !== 'boolean') return null;
+      return {
+        answer: result.answer as string,
+        notFound: result.notFound as boolean,
+        sources: result.notFound ? [] : top.map(({ record }) => ({
+          recordId: record.id,
+          recordTitle: record.title,
+        })),
+      };
+    } catch {
+      return null;
+    }
+  }
 
   async askAi(question: string, conversationId?: string): Promise<AiAnswer> {
     const bn = HAS_BANGLA.test(question);
@@ -756,6 +811,11 @@ export class DemoAmanaApi implements AmanaApi {
       })
       .filter((s) => s.hits > 0)
       .sort((a, b) => b.hits - a.hits);
+    const asksForCredential = /password|pin|otp|পাসওয়ার্ড|পিন/i.test(question);
+    const actorId = this.actorId;
+    const online = asksForCredential ? null : await this.askLocalGroq(question, visible);
+    if (actorId !== this.actorId) throw new ApiError(409, 'Demo persona changed. Ask again.');
+
     const convoId = conversationId ?? uid('conv');
     let convo = this.conversations.find((c) => c.id === convoId);
     if (!convo) {
@@ -769,11 +829,13 @@ export class DemoAmanaApi implements AmanaApi {
     let sources: AiAnswer['sources'] = [];
     let notFound = false;
     // Passwords / PINs are never stored — answer that directly, with no source.
-    if (/password|pin|otp|পাসওয়ার্ড|পিন/i.test(question)) {
+    if (asksForCredential) {
       answer = bn
         ? 'AMANA কখনো পাসওয়ার্ড বা পিন সংরক্ষণ করে না — অনুমোদিত কোনো রেকর্ডেই এটা নেই।'
         : 'AMANA never stores passwords or PINs — no permitted record contains one.';
       notFound = true;
+    } else if (online) {
+      ({ answer, sources, notFound } = online);
     } else if (scored.length === 0) {
       notFound = true;
       answer = bn

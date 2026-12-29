@@ -14,11 +14,17 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 /** Request shapes — Bean Validation annotations do the checking, so no
  *  hand-written validation code exists anywhere in the services. */
 public final class RequestDtos {
+
+    public record AskDemoAiRequest(
+            @NotBlank @Size(max = 1000) String question,
+            @NotNull @Size(max = 3) List<@NotBlank @Size(max = 1200) String> records) {
+    }
 
     private RequestDtos() {
     }
