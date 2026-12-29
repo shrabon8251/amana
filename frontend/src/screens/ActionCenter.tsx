@@ -7,7 +7,8 @@
 // select, "Start" (todo→doing), round check toggles done↔todo, delete.
 // "+ Add task" modal. Empty scenario → "Create template checklist".
 // Add / delete / template-load are Demo-only until the contract gains
-// endpoints — in Live mode they fail with a clear 501 message.
+// endpoints — in Live mode the controls are hidden, so no enabled
+// control can end in the Demo-only error.
 
 import { useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
@@ -18,7 +19,10 @@ import type { Checklist, FamilyMember, ScenarioId, TaskStatus } from '../lib/typ
 const SCENARIOS: ScenarioId[] = ['UNAVAILABLE', 'HOSPITAL', 'DEATH'];
 
 export default function ActionCenter() {
-  const { api, lang, params, toast } = useApp();
+  const { api, lang, params, toast, mode } = useApp();
+  // Add / delete / template-load have no Live backend endpoint yet, so
+  // their controls only render in Demo mode.
+  const isDemo = mode === 'demo';
   const [scenarios, setScenarios] = useState<Awaited<ReturnType<typeof api.listScenarios>>>([]);
   const [members, setMembers] = useState<FamilyMember[]>([]);
   const [active, setActive] = useState<ScenarioId>((params.scenarioId as ScenarioId) ?? 'HOSPITAL');
@@ -141,9 +145,11 @@ export default function ActionCenter() {
               : '“What do we do next?” — scenario checklists with assignees and progress. Guidance, not a substitute for legal or financial advice.'}
           </p>
         </div>
-        <button type="button" onClick={() => setShowAdd(true)} className="btn-primary">
-          + {lang === 'bn' ? 'কাজ যোগ করুন' : 'Add task'}
-        </button>
+        {isDemo && (
+          <button type="button" onClick={() => setShowAdd(true)} className="btn-primary">
+            + {lang === 'bn' ? 'কাজ যোগ করুন' : 'Add task'}
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -175,9 +181,11 @@ export default function ActionCenter() {
             ? 'এই পরিস্থিতির চেকলিস্ট এখনো তৈরি হয়নি।'
             : 'This scenario checklist has not been created yet.'}
           <br />
-          <button type="button" onClick={() => void loadTemplate()} className="btn-primary mt-3">
-            {lang === 'bn' ? 'টেমপ্লেট চেকলিস্ট তৈরি করুন' : 'Create template checklist'}
-          </button>
+          {isDemo && (
+            <button type="button" onClick={() => void loadTemplate()} className="btn-primary mt-3">
+              {lang === 'bn' ? 'টেমপ্লেট চেকলিস্ট তৈরি করুন' : 'Create template checklist'}
+            </button>
+          )}
         </EmptyState>
       ) : (
         <div className="space-y-4">
@@ -268,14 +276,16 @@ export default function ActionCenter() {
                   >
                     {task.status === 'DONE' ? '✓' : ''}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void deleteTask(task.id)}
-                    className="text-xs text-red-600 hover:underline dark:text-red-400"
-                    aria-label="Delete task"
-                  >
-                    {t(lang, 'delete')}
-                  </button>
+                  {isDemo && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteTask(task.id)}
+                      className="text-xs text-red-600 hover:underline dark:text-red-400"
+                      aria-label="Delete task"
+                    >
+                      {t(lang, 'delete')}
+                    </button>
+                  )}
                 </span>
               </li>
             ))}
@@ -325,3 +335,4 @@ export default function ActionCenter() {
     </div>
   );
 }
+
