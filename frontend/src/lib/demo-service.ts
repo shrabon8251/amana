@@ -95,6 +95,7 @@ function maskLocked(rec: Record): Record {
     institution: undefined,
     locationHint: undefined,
     notes: undefined,
+    privateByChoice: undefined,
     locked: true,
   };
 }
@@ -392,6 +393,9 @@ export class DemoAmanaApi implements AmanaApi {
     if (!rec) throw new ApiError(404, 'Record not found.');
     if (!this.livePermission(id, 'EDIT')) {
       return this.deny('EDIT_RECORD', 'record', id, rec.title, 'No EDIT grant for this record.');
+    }
+    if (patch.privateByChoice !== undefined && !this.isOwner) {
+      throw new ApiError(403, 'Only the owner can set the privacy preference.');
     }
     Object.assign(rec, patch, { updatedAt: nowIso() });
     this.log('EDIT_RECORD', 'record', 'ALLOWED', id, rec.title);

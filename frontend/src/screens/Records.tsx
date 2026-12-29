@@ -385,6 +385,7 @@ function RecordDetailView({
             <p className="mt-0.5 text-sm">{record.locationHint ?? '—'}</p>
           </div>
         </div>
+        {record.privateByChoice && <p className="text-sm font-semibold">{lang === 'bn' ? 'ইচ্ছাকৃতভাবে ব্যক্তিগত' : 'Private by choice'}</p>}
         {record.notes && (
           <p className="mt-3 text-sm text-[#52627a] dark:text-[#a8b3c7]">📝 {record.notes}</p>
         )}
@@ -405,8 +406,8 @@ function RecordDetailView({
         {documents.length === 0 ? (
           <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
             {lang === 'bn'
-              ? 'কোনো প্রমাণ সংযুক্ত হয়নি — এটাই প্রস্তুতি স্কোর কমার কারণ।'
-              : 'No evidence attached — this is exactly what lowers the readiness score.'}
+              ? 'কোনো প্রমাণ সংযুক্ত হয়নি — এটাই তালিকার পূর্ণতার স্কোর কমার কারণ।'
+              : 'No evidence attached — this is exactly what lowers inventory completeness.'}
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-[#d7deea] dark:divide-slate-700/60">
@@ -543,6 +544,7 @@ function RecordFormModal({
   const [reference, setReference] = useState('');
   const [institution, setInstitution] = useState('');
   const [locationHint, setLocationHint] = useState('');
+  const [privateByChoice, setPrivateByChoice] = useState(false);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(!!recordId);
@@ -559,6 +561,7 @@ function RecordFormModal({
         setReference(r.reference ?? '');
         setInstitution(r.institution ?? '');
         setLocationHint(r.locationHint ?? '');
+        setPrivateByChoice(r.privateByChoice ?? false);
         setNotes(r.notes ?? '');
       })
       .catch((e) => toast(e instanceof Error ? e.message : 'Load failed.', 'error'))
@@ -580,6 +583,7 @@ function RecordFormModal({
         reference: reference.trim() || undefined,
         institution: institution.trim() || undefined,
         locationHint: locationHint.trim() || undefined,
+        ...(user?.role === 'OWNER' ? { privateByChoice } : {}),
         notes: notes.trim() || undefined,
       };
       if (recordId) {
@@ -690,6 +694,13 @@ function RecordFormModal({
             <label className="label">{lang === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Notes (optional)'}</label>
             <textarea className="input min-h-16" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
+          {user?.role === 'OWNER' && (
+            <label className="block text-sm">
+              <input type="checkbox" checked={privateByChoice} onChange={(e) => setPrivateByChoice(e.target.checked)} className="mr-2" />
+              {lang === 'bn' ? 'ইচ্ছাকৃতভাবে ব্যক্তিগত' : 'Private by choice'}
+              <span className="block text-xs">{lang === 'bn' ? 'শুধু পছন্দটি নথিভুক্ত হয়। শেয়ারিং বদলাতে অনুমতি সম্পাদনা করুন।' : 'Records your preference. Manage existing access in Family permissions.'}</span>
+            </label>
+          )}
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
             {lang === 'bn'
               ? 'কখনো পাসওয়ার্ড, পিন বা OTP লিখবেন না — শুধু রেফারেন্স ও নিরাপদ অবস্থানের ইঙ্গিত।'

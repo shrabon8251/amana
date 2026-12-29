@@ -1,4 +1,4 @@
-// AMANA — Family Readiness Score.
+// AMANA — Inventory completeness Score.
 // "The score measures information completeness — not wealth, not legal
 // ownership. Every point has a reason and a fix below." Left: ScoreRing
 // 168px + 4 part bars + footnote "Weights (40/30/15/15) are illustrative
@@ -13,10 +13,10 @@ import ReadinessRing from '../components/ReadinessRing';
 import type { ReadinessResult } from '../lib/types';
 
 const DIMENSIONS: { key: 'coverage' | 'evidence' | 'contacts' | 'accessFreshness'; en: string; bn: string; weight: string; total: number }[] = [
-  { key: 'coverage', en: 'Records complete', bn: 'রেকর্ড সম্পূর্ণ', weight: '40', total: 40 },
+  { key: 'coverage', en: 'Categories covered', bn: 'নথিভুক্ত বিভাগ', weight: '40', total: 40 },
   { key: 'evidence', en: 'Evidence attached', bn: 'প্রমাণ সংযুক্ত', weight: '30', total: 30 },
-  { key: 'contacts', en: 'People & permission', bn: 'মানুষ ও অনুমতি', weight: '15', total: 15 },
-  { key: 'accessFreshness', en: 'Freshness', bn: 'হালনাগাদ', weight: '15', total: 15 },
+  { key: 'contacts', en: 'Active family member', bn: 'সক্রিয় পরিবারের সদস্য', weight: '15', total: 15 },
+  { key: 'accessFreshness', en: 'Access and freshness', bn: 'অনুমতি ও হালনাগাদ', weight: '15', total: 15 },
 ];
 
 export default function Readiness() {
@@ -57,8 +57,8 @@ export default function Readiness() {
         <h1 className="text-2xl font-bold">{t(lang, 'readiness')}</h1>
         <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
           {lang === 'bn'
-            ? 'এই স্কোর তথ্যের সম্পূর্ণতা মাপে — সম্পদ নয়, আইনি মালিকানা নয়। প্রতিটি পয়েন্টের কারণ ও সমাধান নিচে আছে।'
-            : 'The score measures information completeness — not wealth, not legal ownership. Every point has a reason and a fix below.'}
+            ? 'এই স্কোর পরিবারের তথ্য কতটা নথিভুক্ত হয়েছে তা দেখায়। ১০০/১০০ হলেও ফাইল ডাউনলোডের জন্য সহায়তাকারীর আলাদা অনুমতি লাগে।'
+            : 'This score tracks how much your family has documented. A helper needs separate permission to download a file, even at 100/100.'}
         </p>
       </div>
 
@@ -91,8 +91,8 @@ export default function Readiness() {
             })}
             <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">
               {lang === 'bn'
-                ? 'ওজন (৪০/৩০/১৫/১৫) নির্দেশক মাত্র — ব্যবহারকারী পরীক্ষার পর ঠিক করা হবে।'
-                : 'Weights (40/30/15/15) are illustrative and will be tuned after user testing.'}
+                ? 'সাতটি বিভাগের কতটিতে রেকর্ড আছে এবং কতটি রেকর্ডে ফাইল আছে তা গণনা করা হয়। একজন সক্রিয় সদস্য থাকলে সদস্যের পুরো নম্বর মেলে। শেষ অংশে প্রত্যাহার করা হয়নি এমন অনুমতি (৭০%) ও ১৮০ দিনের মধ্যে হালনাগাদ রেকর্ড (৩০%) ধরা হয়।'
+                : 'Coverage counts the seven categories represented. Evidence counts records with a file. One active family member earns the contact points. The last component combines records with a non-revoked grant (70%) and records updated within 180 days (30%).'}
             </p>
           </div>
         </div>
@@ -104,7 +104,7 @@ export default function Readiness() {
           {result.reasons.length === 0 ? (
             <div className="card border-emerald-300 bg-emerald-50 p-5 dark:border-emerald-800 dark:bg-emerald-900/20">
               <p className="font-semibold text-emerald-800 dark:text-emerald-200">
-                ✓ {lang === 'bn' ? 'কোনো ফাঁক নেই — পরিবার প্রস্তুত।' : 'No gaps — the family is ready.'}
+                ✓ {lang === 'bn' ? 'তালিকার সব যাচাই সম্পন্ন।' : 'All inventory checks are complete.'}
               </p>
             </div>
           ) : (

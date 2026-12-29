@@ -19,8 +19,14 @@ class FlywayMigrationTest {
         ds.setURL("jdbc:h2:mem:flywaytest;MODE=MySQL;DB_CLOSE_DELAY=-1");
         ds.setUser("sa");
         var result = Flyway.configure().dataSource(ds)
-                .locations("classpath:db/migration").load().migrate();
+                .locations("classpath:db/migration").target("1").load().migrate();
         assertThat(result.migrationsExecuted).isEqualTo(1);
+        var upgrade = Flyway.configure().dataSource(ds).load().migrate();
+        assertThat(upgrade.migrationsExecuted).isEqualTo(1);
+        try (var conn = ds.getConnection();
+             var columns = conn.getMetaData().getColumns(null, "PUBLIC", "RECORDS", "PRIVATE_BY_CHOICE")) {
+            assertThat(columns.next()).isTrue();
+        }
 
         try (Connection conn = ds.getConnection();
              var stmt = conn.createStatement();

@@ -22,10 +22,10 @@ import type {
 import { ApiError } from '../lib/types';
 
 const PARTS: { key: 'coverage' | 'evidence' | 'contacts' | 'accessFreshness'; en: string; bn: string; total: number }[] = [
-  { key: 'coverage', en: 'Records complete', bn: 'রেকর্ড সম্পূর্ণ', total: 40 },
+  { key: 'coverage', en: 'Categories covered', bn: 'নথিভুক্ত বিভাগ', total: 40 },
   { key: 'evidence', en: 'Evidence attached', bn: 'প্রমাণ সংযুক্ত', total: 30 },
-  { key: 'contacts', en: 'People & permission', bn: 'মানুষ ও অনুমতি', total: 15 },
-  { key: 'accessFreshness', en: 'Freshness', bn: 'হালনাগাদ', total: 15 },
+  { key: 'contacts', en: 'Active family member', bn: 'সক্রিয় পরিবারের সদস্য', total: 15 },
+  { key: 'accessFreshness', en: 'Access and freshness', bn: 'অনুমতি ও হালনাগাদ', total: 15 },
 ];
 
 export default function Dashboard() {

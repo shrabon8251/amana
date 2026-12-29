@@ -67,6 +67,7 @@ public final class RequestDtos {
             @NotBlank String description,
             String reference,
             String locationHint,
+            Boolean privateByChoice,
             String notes) {
     }
 
@@ -77,6 +78,7 @@ public final class RequestDtos {
             String description,
             String reference,
             String locationHint,
+            Boolean privateByChoice,
             String notes,
             RecordStatus status) {
     }

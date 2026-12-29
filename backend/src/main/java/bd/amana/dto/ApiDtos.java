@@ -70,11 +70,11 @@ public final class ApiDtos {
 
     public record RecordDto(String id, String familyId, String createdBy, RecordCategory category,
                             String title, String description, String reference, String locationHint,
-                            String notes, RecordStatus status, Instant createdAt, Instant updatedAt) {
+                            String notes, boolean privateByChoice, RecordStatus status, Instant createdAt, Instant updatedAt) {
         public static RecordDto from(RecordEntity r) {
             return new RecordDto(r.getId(), r.getFamilyId(), r.getCreatedBy(), r.getCategory(),
                     r.getTitle(), r.getDescription(), r.getReference(), r.getLocationHint(),
-                    r.getNotes(), r.getStatus(), r.getCreatedAt(), r.getUpdatedAt());
+                    r.getNotes(), r.isPrivateByChoice(), r.getStatus(), r.getCreatedAt(), r.getUpdatedAt());
         }
     }
 

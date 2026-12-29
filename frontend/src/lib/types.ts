@@ -112,6 +112,7 @@ export interface Record {
   institution?: string;
   /** Where the physical original lives, e.g. "Steel almirah, top shelf". */
   locationHint?: string;
+  privateByChoice?: boolean;
   notes?: string;
   status: RecordStatus;
   /**
@@ -131,6 +132,7 @@ export interface CreateRecordInput {
   reference?: string;
   institution?: string;
   locationHint?: string;
+  privateByChoice?: boolean;
   notes?: string;
 }
 

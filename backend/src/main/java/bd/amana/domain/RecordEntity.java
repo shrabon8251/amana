@@ -35,6 +35,8 @@ public class RecordEntity {
     @Enumerated(EnumType.STRING)
     private RecordCategory category;
 
+    private boolean privateByChoice;
+
     private String title;
 
     @Lob

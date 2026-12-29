@@ -109,7 +109,7 @@ function PanelRing({ bn }: { bn: boolean }) {
   const c = 2 * Math.PI * r;
   const offset = c * (1 - 0.72);
   return (
-    <svg width={96} height={96} viewBox="0 0 120 120" role="img" aria-label={bn ? 'প্রস্তুতি ৭২%' : 'Readiness 72%'}>
+    <svg width={96} height={96} viewBox="0 0 120 120" role="img" aria-label={bn ? 'তালিকার পূর্ণতা ৭২%' : 'Inventory completeness 72%'}>
       <circle cx="60" cy="60" r={r} fill="none" stroke="#22335c" strokeWidth="11" />
       <circle
         cx="60"
@@ -127,7 +127,7 @@ function PanelRing({ bn }: { bn: boolean }) {
         {bn ? '৭২%' : '72%'}
       </text>
       <text x="60" y="76" textAnchor="middle" fontSize="10" fontWeight={600} fill="#a8b3c7">
-        {bn ? 'প্রস্তুতি' : 'READINESS'}
+        {bn ? 'তালিকার পূর্ণতা' : 'INVENTORY'}
       </text>
     </svg>
   );
@@ -387,8 +387,8 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
               <span aria-hidden className="text-amber-400">⚠</span>
               <span>
                 {bn
-                  ? 'বাকি: জীবন বীমার পলিসির কপি আপলোড করলে প্রস্তুতি ৮৪% হবে।'
-                  : 'Missing: upload the Jiban Bima policy copy to reach 84% readiness.'}
+                  ? 'জীবন বীমার পলিসির কপি বাকি আছে।'
+                  : 'The Jiban Bima policy copy is missing.'}
               </span>
             </p>
             <p className="mt-2 flex gap-2 text-sm leading-relaxed">
@@ -422,10 +422,10 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
 export function ReadinessPreview({ onFix }: { onFix: () => void }) {
   const { lang } = useApp();
   const parts = [
-    { labelEn: 'Records complete', labelBn: 'রেকর্ড সম্পূর্ণ', got: 30, total: 40 },
+    { labelEn: 'Categories covered', labelBn: 'নথিভুক্ত বিভাগ', got: 30, total: 40 },
     { labelEn: 'Evidence attached', labelBn: 'প্রমাণ সংযুক্ত', got: 19, total: 30 },
-    { labelEn: 'People & permission', labelBn: 'মানুষ ও অনুমতি', got: 12, total: 15 },
-    { labelEn: 'Freshness', labelBn: 'হালনাগাদ', got: 11, total: 15 },
+    { labelEn: 'Active family member', labelBn: 'সক্রিয় পরিবারের সদস্য', got: 12, total: 15 },
+    { labelEn: 'Access and freshness', labelBn: 'অনুমতি ও হালনাগাদ', got: 11, total: 15 },
   ];
   const reasons = [
     'Mutation evidence missing on the Savar plot',
@@ -436,7 +436,7 @@ export function ReadinessPreview({ onFix }: { onFix: () => void }) {
     <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
       <div className="shrink-0 text-center">
         <ReadinessRing score={72} size={140} />
-        <p className="mt-1 text-sm font-semibold">{lang === 'bn' ? 'পারিবারিক প্রস্তুতি' : 'Family Readiness'}</p>
+        <p className="mt-1 text-sm font-semibold">{lang === 'bn' ? 'তালিকার পূর্ণতা' : 'Inventory completeness'}</p>
       </div>
       <div className="min-w-0 flex-1">
         {parts.map((p) => (

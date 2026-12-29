@@ -13,7 +13,7 @@ export default function ReadinessRing({
   const color =
     score >= 80 ? '#16a34a' : score >= 60 ? '#d9a441' : '#dc2626';
   return (
-    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`Readiness ${score}%`}>
+    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`Inventory completeness ${score}%`}>
       <circle cx="60" cy="60" r={radius} fill="none" strokeWidth="11" className="stroke-slate-200 dark:stroke-slate-700" />
       <circle
         cx="60"

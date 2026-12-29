@@ -22,7 +22,7 @@ import { RECORD_CATEGORIES } from '../lib/types';
 
 const ANCHORS = [
   { id: 'map', en: 'Evidence Map', bn: 'এভিডেন্স ম্যাপ' },
-  { id: 'readiness', en: 'Readiness', bn: 'প্রস্তুতি' },
+  { id: 'readiness', en: 'Inventory completeness', bn: 'তালিকার পূর্ণতা' },
   { id: 'permission', en: 'Permission', bn: 'অনুমতি' },
   { id: 'actions', en: 'Action Center', bn: 'অ্যাকশন সেন্টার' },
   { id: 'ai', en: 'AI Assistant', bn: 'এআই সহকারী' },
@@ -196,7 +196,7 @@ export default function Landing() {
             <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-[#f5f7fb] p-4 dark:bg-[#16233f]">
               <ReadinessRing score={72} size={96} />
               <div>
-                <p className="font-semibold">{lang === 'bn' ? 'পারিবারিক প্রস্তুতি' : 'Family Readiness'}</p>
+                <p className="font-semibold">{lang === 'bn' ? 'তালিকার পূর্ণতা' : 'Inventory completeness'}</p>
                 <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
                   {lang === 'bn'
                     ? 'মিউটেশনের প্রমাণ যোগ করলেই স্কোর বাড়বে।'
@@ -316,7 +316,7 @@ export default function Landing() {
             {[
               { n: 1, en: 'Add your records', bn: 'আপনার রেকর্ড যোগ করুন' },
               { n: 2, en: 'Grant people access', bn: 'মানুষকে অ্যাক্সেস দিন' },
-              { n: 3, en: 'Raise readiness', bn: 'প্রস্তুতি বাড়ান' },
+              { n: 3, en: 'Complete your inventory', bn: 'তালিকা পূরণ করুন' },
             ].map((s) => (
               <div key={s.n} className="card flex items-center gap-3 p-4">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#dfe9ff] font-bold text-[#2457d6] dark:bg-[#1b3268] dark:text-[#93c5fd]">

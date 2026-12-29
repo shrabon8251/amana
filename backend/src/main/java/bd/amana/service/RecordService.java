@@ -70,6 +70,7 @@ public class RecordService {
                 .familyId(familyId(user)).createdBy(user.userId())
                 .category(req.category()).title(req.title()).description(req.description())
                 .reference(req.reference()).locationHint(req.locationHint()).notes(req.notes())
+                .privateByChoice(Boolean.TRUE.equals(req.privateByChoice()))
                 .status(RecordStatus.NEEDS_EVIDENCE).build());
         audit.allowed(user, "CREATE_RECORD", "record", rec.getId(), rec.getTitle(), null);
         return RecordDto.from(rec);
@@ -79,6 +80,10 @@ public class RecordService {
     public RecordDto updateRecord(AuthenticatedUser user, String id, UpdateRecordRequest patch) {
         RecordEntity rec = load(user, id);
         checker.require(user, rec, PermissionAction.EDIT, "EDIT_RECORD", "record", id);
+        if (patch.privateByChoice() != null) {
+            if (!user.isOwner()) throw ApiException.forbidden("Only the owner can set the privacy preference.");
+            rec.setPrivateByChoice(patch.privateByChoice());
+        }
         if (patch.category() != null) rec.setCategory(patch.category());
         if (patch.title() != null) rec.setTitle(patch.title());
         if (patch.description() != null) rec.setDescription(patch.description());

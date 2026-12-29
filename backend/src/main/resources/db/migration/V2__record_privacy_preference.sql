@@ -1,0 +1,1 @@
+ALTER TABLE records ADD COLUMN private_by_choice BOOLEAN NOT NULL DEFAULT FALSE;

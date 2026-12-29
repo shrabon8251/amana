@@ -22,6 +22,7 @@ class RecordCrudTest extends AmanaTestBase {
 
         mockMvc.perform(get("/api/records/" + id).header("Authorization", auth(owner)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.privateByChoice").value(false))
                 .andExpect(jsonPath("$.status").value("NEEDS_EVIDENCE"));
 
         var list = mockMvc.perform(get("/api/records").header("Authorization", auth(owner)))
@@ -31,10 +32,13 @@ class RecordCrudTest extends AmanaTestBase {
         mockMvc.perform(put("/api/records/" + id)
                         .header("Authorization", auth(owner))
                         .contentType(APPLICATION_JSON)
-                        .content("{\"title\":\"DPS account — updated\",\"status\":\"COMPLETE\"}"))
+                        .content("{\"title\":\"DPS account — updated\",\"status\":\"COMPLETE\",\"privateByChoice\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("DPS account — updated"))
                 .andExpect(jsonPath("$.status").value("COMPLETE"));
+
+        mockMvc.perform(get("/api/records/" + id).header("Authorization", auth(owner)))
+                .andExpect(jsonPath("$.privateByChoice").value(true));
 
         mockMvc.perform(delete("/api/records/" + id).header("Authorization", auth(owner)))
                 .andExpect(status().isNoContent());
