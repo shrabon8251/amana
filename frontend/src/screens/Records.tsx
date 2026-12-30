@@ -33,6 +33,7 @@ export default function Records() {
   const [selectedId, setSelectedId] = useState<string | undefined>(params.recordId);
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | undefined>(undefined);
+  const [detailVersion, setDetailVersion] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const load = () => {
@@ -84,10 +85,24 @@ export default function Records() {
   };
 
   const isOwner = user?.role === 'OWNER';
+  const form = showForm && (
+    <RecordFormModal
+      recordId={editId}
+      onClose={() => setShowForm(false)}
+      onSaved={(id) => {
+        setShowForm(false);
+        load();
+        if (id) setSelectedId(id);
+        if (editId) setDetailVersion((version) => version + 1);
+      }}
+    />
+  );
 
   if (selectedId) {
     return (
+      <>
       <RecordDetailView
+        key={`${selectedId}:${detailVersion}`}
         recordId={selectedId}
         onBack={() => {
           setSelectedId(undefined);
@@ -103,6 +118,8 @@ export default function Records() {
         }}
         onRefreshed={load}
       />
+      {form}
+      </>
     );
   }
 
@@ -196,17 +213,7 @@ export default function Records() {
         </div>
       )}
 
-      {showForm && (
-        <RecordFormModal
-          recordId={editId}
-          onClose={() => setShowForm(false)}
-          onSaved={(id) => {
-            setShowForm(false);
-            load();
-            if (id) setSelectedId(id);
-          }}
-        />
-      )}
+      {form}
     </div>
   );
 }
@@ -228,7 +235,7 @@ function RecordDetailView({
   onDeleted: () => void;
   onRefreshed: () => void;
 }) {
-  const { api, lang, navigate, toast, user, openDenial } = useApp();
+  const { api, lang, mode, navigate, toast, user, openDenial } = useApp();
   const [record, setRecord] = useState<Record | null>(null);
   const [documents, setDocuments] = useState<EvidenceDocument[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
@@ -244,7 +251,7 @@ function RecordDetailView({
       api.getRecord(recordId),
       api.listDocuments(recordId),
       api.listPermissions(recordId),
-      api.listComments(recordId).catch(() => null),
+      mode === 'demo' ? api.listComments(recordId).catch(() => null) : Promise.resolve(null),
       api.listFamily().catch(() => [] as FamilyMember[]),
     ])
       .then(([rec, docs, perms, cmts, mems]) => {
@@ -265,7 +272,7 @@ function RecordDetailView({
       .finally(() => setLoading(false));
   };
 
-  useEffect(loadDetail, [api, recordId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(loadDetail, [api, mode, recordId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <Spinner />;
   if (!record) return null;
