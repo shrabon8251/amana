@@ -3,6 +3,8 @@ package bd.amana.service;
 import bd.amana.ApiException;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,7 +17,8 @@ import java.util.UUID;
  *  Files are stored under a generated name — the uploaded filename is never
  *  trusted as a path — and never served from a public URL. */
 @Service
-public class FileStorageService {
+@Profile("!production")
+public class FileStorageService implements DocumentStorage {
 
     private final Path root;
 
@@ -41,7 +44,7 @@ public class FileStorageService {
     }
 
     /** Resolves a stored name to a path, refusing any traversal attempt. */
-    public Path load(String storedName) {
+    public FileSystemResource load(String storedName) {
         Path path = root.resolve(storedName).normalize();
         if (!path.startsWith(root.normalize())) {
             throw ApiException.badRequest("Invalid file reference.");
@@ -49,7 +52,7 @@ public class FileStorageService {
         if (!Files.isRegularFile(path)) {
             throw ApiException.notFound("Document file");
         }
-        return path;
+        return new FileSystemResource(path);
     }
 
     public void delete(String storedName) {

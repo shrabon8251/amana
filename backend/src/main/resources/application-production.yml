@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 3
+      minimum-idle: 0
+
+amana:
+  cors-origins: ${CORS_ORIGINS}
+  seed-demo: false
+  dev-otp-enabled: false
+
+logging:
+  level:
+    bd.amana.service.OtpService: "OFF"

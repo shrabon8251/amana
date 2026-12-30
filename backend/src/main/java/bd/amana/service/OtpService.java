@@ -2,6 +2,7 @@ package bd.amana.service;
 
 import bd.amana.ApiException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -37,8 +38,12 @@ public class OtpService {
     private final Map<String, Entry> codes = new ConcurrentHashMap<>();
     private final Map<String, Deque<Instant>> requests = new ConcurrentHashMap<>();
 
+    @Value("${amana.dev-otp-enabled:true}")
+    private boolean devOtpEnabled;
+
     /** Issues a code for the identifier. Returns the code (also logged). */
     public String requestCode(String identifier) {
+        if (!devOtpEnabled) throw new ApiException(503, "OTP delivery is not configured. Sign in with your password.");
         Deque<Instant> history = requests.computeIfAbsent(identifier, k -> new ArrayDeque<>());
         Instant cutoff = Instant.now().minus(REQUEST_WINDOW);
         synchronized (history) {

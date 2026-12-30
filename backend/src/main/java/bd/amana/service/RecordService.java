@@ -33,7 +33,7 @@ public class RecordService {
     private final EvidenceDocumentRepository documents;
     private final PermissionRepository permissions;
     private final PermissionChecker checker;
-    private final FileStorageService storage;
+    private final DocumentStorage storage;
     private final AuditService audit;
 
     private String familyId(AuthenticatedUser user) {

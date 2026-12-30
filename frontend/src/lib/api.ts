@@ -472,5 +472,7 @@ export class HttpAmanaApi implements AmanaApi {
 // ---------------------------------------------------------------------------
 
 export function getApiBaseUrl(): string {
-  return import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  const browserIsLocal = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  return import.meta.env.VITE_API_URL
+    || (browserIsLocal ? 'http://localhost:8080' : window.location.origin);
 }

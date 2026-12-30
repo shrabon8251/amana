@@ -10,15 +10,12 @@ import bd.amana.repository.EvidenceDocumentRepository;
 import bd.amana.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -40,7 +37,7 @@ public class DocumentService {
 
     private final EvidenceDocumentRepository documents;
     private final PermissionChecker checker;
-    private final FileStorageService storage;
+    private final DocumentStorage storage;
     private final AuditService audit;
     private final RecordService recordService;
 
@@ -104,13 +101,7 @@ public class DocumentService {
         RecordEntity rec = recordService.load(user, doc.getRecordId());
         checker.require(user, rec, PermissionAction.DOWNLOAD, "DOWNLOAD_DOCUMENT", "document", id);
         audit.allowed(user, "DOWNLOAD_DOCUMENT", "document", id, doc.getFilename(), null);
-        try {
-            var path = storage.load(doc.getStoredName());
-            Resource resource = new InputStreamResource(Files.newInputStream(path));
-            return new Download(resource, doc.getFilename(), doc.getMimeType());
-        } catch (IOException e) {
-            throw ApiException.notFound("Document file");
-        }
+        return new Download(storage.load(doc.getStoredName()), doc.getFilename(), doc.getMimeType());
     }
 
     @CacheEvict(value = {"readiness", "recordList"}, allEntries = true)
