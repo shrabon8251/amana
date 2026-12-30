@@ -488,7 +488,10 @@ export function PermissionPreview() {
     <div>
       <h3 className="text-lg font-semibold">{lang === 'bn' ? 'কে কী দেখতে পারে' : 'Who may see what'}</h3>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[440px] text-left text-sm">
+        {/* No min-width: the table must fit a 390px card (content ~318px);
+            its columns wrap, so it never forces the page wider. A fixed
+            440px min-width here expanded the grid track to ~498px. */}
+        <table className="w-full text-left text-sm">
           <thead>
             <tr className="text-xs uppercase tracking-wide text-[#52627a] dark:text-[#a8b3c7]">
               <th className="pb-2 pr-2 font-semibold">{lang === 'bn' ? 'রেকর্ড' : 'Record'}</th>
@@ -685,3 +688,4 @@ export function AiPreview({
     </div>
   );
 }
+

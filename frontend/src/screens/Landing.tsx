@@ -251,12 +251,14 @@ export default function Landing() {
         <MapPreview onOpenLiveMap={() => enterDemoAsOwner('map')} />
       </section>
 
-      {/* 4. Readiness + Permission */}
+      {/* 4. Readiness + Permission — min-w-0 on the grid items so a
+          wide child (e.g. the permission table) cannot force the track
+          wider than a 390px viewport; the table scrolls/wraps inside. */}
       <section className="mx-auto grid w-full max-w-7xl gap-6 px-4 pb-12 sm:px-6 lg:grid-cols-2">
-        <div id="readiness" className="card scroll-mt-20 p-5 sm:p-6">
+        <div id="readiness" className="card min-w-0 scroll-mt-20 p-5 sm:p-6">
           <ReadinessPreview onFix={() => enterDemoAsOwner('readiness')} />
         </div>
-        <div id="permission" className="card scroll-mt-20 p-5 sm:p-6">
+        <div id="permission" className="card min-w-0 scroll-mt-20 p-5 sm:p-6">
           <PermissionPreview />
         </div>
       </section>
@@ -440,3 +442,4 @@ export default function Landing() {
     </div>
   );
 }
+
