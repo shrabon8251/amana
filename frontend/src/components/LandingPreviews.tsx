@@ -46,27 +46,27 @@ const HUB_NODES: {
   gap?: boolean;
 }[] = [
   { id: 'savar', x: 8, y: 38, w: 104, h: 48, titleEn: 'Savar plot', titleBn: 'সাভার প্লট', subEn: 'Khatian · Mutation', subBn: 'খতিয়ান · মিউটেশন' },
-  { id: 'dps', x: 8, y: 126, w: 104, h: 48, titleEn: 'Bank DPS', titleBn: 'ব্যাংক ডিপিএস', subEn: 'Nominee added', subBn: 'নমিনি যোগ করা হয়েছে' },
-  { id: 'jiban', x: 8, y: 214, w: 104, h: 48, titleEn: 'Jiban Bima', titleBn: 'জীবন বিমা', subEn: 'Policy missing', subBn: 'পলিসি নেই', gap: true },
-  { id: 'family', x: 266, y: 112, w: 108, h: 56, titleEn: 'Rahman family', titleBn: 'রহমান পরিবার', subEn: '11 records · 5 people', subBn: '১১টি রেকর্ড · ৫ জন' },
+  { id: 'dps', x: 8, y: 126, w: 104, h: 48, titleEn: 'Bank DPS', titleBn: 'ব্যাংক ডিপিএস', subEn: 'No evidence yet', subBn: 'প্রমাণ নেই', gap: true },
+  { id: 'jiban', x: 8, y: 214, w: 104, h: 48, titleEn: 'Jiban Bima', titleBn: 'জীবন বিমা', subEn: 'Policy bond attached', subBn: 'পলিসির কপি আছে' },
+  { id: 'family', x: 266, y: 112, w: 108, h: 56, titleEn: 'Rahman family', titleBn: 'রহমান পরিবার', subEn: '6 records · 3 people', subBn: '৬টি রেকর্ড · ৩ জন' },
   { id: 'arif', x: 450, y: 50, w: 64, h: 48, titleEn: 'Arif', titleBn: 'আরিফ', subEn: 'Owner', subBn: 'মালিক' },
   { id: 'tanvir', x: 450, y: 164, w: 64, h: 48, titleEn: 'Tanvir', titleBn: 'তানভীর', subEn: 'VIEW only', subBn: 'শুধু VIEW' },
   { id: 'gap', x: 442, y: 216, w: 76, h: 48, titleEn: '1 gap', titleBn: '১টি ফাঁক', subEn: 'Action needed', subBn: 'পদক্ষেপ দরকার', gap: true },
 ];
 
 // Record → hub → people. The two gap edges carry the missing-evidence
-// chain (Jiban Bima → family → 1 gap); only those two are dashed and
+// chain (DPS → family → 1 gap); only those two are dashed and
 // animated — the other four are solid and static, as in the artifact.
 const HUB_EDGES: { a: HubNodeId; b: HubNodeId; gap?: boolean }[] = [
   { a: 'savar', b: 'family' },
-  { a: 'dps', b: 'family' },
-  { a: 'jiban', b: 'family', gap: true },
+  { a: 'dps', b: 'family', gap: true },
+  { a: 'jiban', b: 'family' },
   { a: 'family', b: 'arif' },
   { a: 'family', b: 'tanvir' },
   { a: 'family', b: 'gap', gap: true },
 ];
 
-const GAP_CHAIN: HubNodeId[] = ['jiban', 'family', 'gap'];
+const GAP_CHAIN: HubNodeId[] = ['dps', 'family', 'gap'];
 
 function hubNode(id: HubNodeId) {
   return HUB_NODES.find((v) => v.id === id)!;
@@ -98,7 +98,6 @@ const SIDEBAR_CATS: { en: string; bn: string; target: HubNodeId }[] = [
   { en: 'Bank & DPS', bn: 'ব্যাংক ও ডিপিএস', target: 'dps' },
   { en: 'Insurance', bn: 'বিমা', target: 'jiban' },
   { en: 'NID & IDs', bn: 'এনআইডি ও আইডি', target: 'family' },
-  { en: 'Loans', bn: 'ঋণ', target: 'gap' },
 ];
 
 // Fixed 72% readiness ring in the detail panel (artifact: blue arc,
@@ -143,7 +142,7 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
   const dimmed = (id: HubNodeId) => gapsOnly && !GAP_CHAIN.includes(id);
   const toggleGaps = (on: boolean) => {
     setGapsOnly(on);
-    if (on) setSelected('jiban');
+    if (on) setSelected('dps');
   };
 
   // Display copy comes from the demo seed where it exists, so the
@@ -159,8 +158,8 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
       title: bn ? 'রহমান পরিবার' : 'Rahman family',
       lines: [
         bn
-          ? '১১টি রেকর্ড, ৫ জন সদস্য। এক টুকরো প্রমাণ বাকি — জীবন বীমার পলিসির কপি।'
-          : '11 records, 5 members. One piece of evidence is missing — the Jiban Bima policy copy.',
+          ? '৬টি রেকর্ড, ৩ জন সদস্য। এক টুকরো প্রমাণ বাকি — ডিপিএসের সার্টিফিকেট।'
+          : '6 records, 3 members. One piece of evidence is missing — the DPS certificate.',
       ],
     },
     savar: {
@@ -175,7 +174,7 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
       title: bn ? 'ডিপিএস — ব্র্যাক ব্যাংক' : (dps?.title ?? 'DPS'),
       lines: [
         dps?.reference ?? '',
-        bn ? 'নমিনি যোগ করা হয়েছে — শারমিন রহমান।' : 'Nominee added — Sharmin Rahman.',
+        bn ? 'এখনো কোনো প্রমাণ সংযুক্ত হয়নি — এটাই ফাঁক।' : 'No evidence attached yet — this is the gap.',
         dps ? statusLabel(lang, dps.status) : '',
       ],
     },
@@ -183,7 +182,7 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
       title: bn ? 'জীবন বিমা পলিসি' : (jiban?.title ?? 'Jiban Bima'),
       lines: [
         jiban?.reference ?? '',
-        bn ? 'পলিসির কপি নেই — এটাই ফাঁক। নমিনি: শারমিন রহমান।' : 'Policy copy missing — this is the gap. Nominee: Sharmin Rahman.',
+        bn ? 'পলিসির কপি সংযুক্ত ও পর্যালোচিত। নমিনি: শারমিন রহমান।' : 'Policy bond attached and reviewed. Nominee: Sharmin Rahman.',
         jiban ? statusLabel(lang, jiban.status) : '',
       ],
     },
@@ -199,8 +198,8 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
       title: bn ? '১টি ফাঁক' : '1 gap',
       lines: [
         bn
-          ? 'পদক্ষেপ দরকার — জীবন বীমার পলিসির কপি আপলোড করুন।'
-          : 'Action needed — upload the Jiban Bima policy copy.',
+          ? 'পদক্ষেপ দরকার — ডিপিএসের সার্টিফিকেট আপলোড করুন।'
+          : 'Action needed — upload the DPS certificate.',
       ],
     },
   };
@@ -387,8 +386,8 @@ export function MapPreview({ onOpenLiveMap }: { onOpenLiveMap: () => void }) {
               <span aria-hidden className="text-amber-400">⚠</span>
               <span>
                 {bn
-                  ? 'বাকি: জীবন বীমার পলিসির কপি আপলোড করলে প্রস্তুতি ৮৪% হবে।'
-                  : 'Missing: upload the Jiban Bima policy copy to reach 84% readiness.'}
+                  ? 'বাকি: ডিপিএসের সার্টিফিকেট আপলোড করলে প্রস্তুতি ৮৪% হবে।'
+                  : 'Missing: upload the DPS certificate to reach 84% readiness.'}
               </span>
             </p>
             <p className="mt-2 flex gap-2 text-sm leading-relaxed">
@@ -474,10 +473,10 @@ export function ReadinessPreview({ onFix }: { onFix: () => void }) {
 
 export function PermissionPreview() {
   const { lang } = useApp();
-  const rows: { record: string; sharmin: string; tanvir: string; nasrin: string }[] = [
-    { record: 'Savar plot — deed', sharmin: 'DOWNLOAD', tanvir: 'Locked', nasrin: 'VIEW' },
-    { record: 'Jiban Bima policy', sharmin: 'VIEW', tanvir: 'VIEW', nasrin: 'Locked' },
-    { record: 'DPS reference', sharmin: 'EDIT', tanvir: 'Locked', nasrin: 'Locked' },
+  const rows: { record: string; sharmin: string; tanvir: string }[] = [
+    { record: 'Savar plot — deed', sharmin: 'DOWNLOAD', tanvir: 'VIEW' },
+    { record: 'Jiban Bima policy', sharmin: 'VIEW + DOWNLOAD', tanvir: 'Locked' },
+    { record: 'DPS reference', sharmin: 'VIEW', tanvir: 'Locked' },
   ];
   const cell = (v: string) =>
     v === 'Locked' ? (
@@ -497,8 +496,7 @@ export function PermissionPreview() {
             <tr className="text-xs uppercase tracking-wide text-[#52627a] dark:text-[#a8b3c7]">
               <th className="pb-2 pr-2 font-semibold">{lang === 'bn' ? 'রেকর্ড' : 'Record'}</th>
               <th className="pb-2 pr-2 font-semibold">Sharmin</th>
-              <th className="pb-2 pr-2 font-semibold">Tanvir</th>
-              <th className="pb-2 font-semibold">Nasrin</th>
+              <th className="pb-2 font-semibold">Tanvir</th>
             </tr>
           </thead>
           <tbody>
@@ -506,8 +504,7 @@ export function PermissionPreview() {
               <tr key={r.record} className="border-t border-[#d7deea] dark:border-slate-700/60">
                 <td className="py-2 pr-2">{r.record}</td>
                 <td className="py-2 pr-2">{cell(r.sharmin)}</td>
-                <td className="py-2 pr-2">{cell(r.tanvir)}</td>
-                <td className="py-2">{cell(r.nasrin)}</td>
+                <td className="py-2">{cell(r.tanvir)}</td>
               </tr>
             ))}
           </tbody>
@@ -531,7 +528,7 @@ const ACTION_TABS = [
     id: 'hospital',
     labelEn: 'Hospital',
     labelBn: 'হাসপাতাল',
-    items: ['Take the health insurance card — Sharmin', 'Call the doctor contact — Nasrin', 'Check the emergency money reference — Tanvir'],
+    items: ['Take the health insurance card — Sharmin', 'Call the doctor contact — Tanvir', 'Check the emergency money reference — Tanvir'],
   },
   {
     id: 'unavailable',
@@ -543,7 +540,7 @@ const ACTION_TABS = [
     id: 'death',
     labelEn: 'Death',
     labelBn: 'মৃত্যু',
-    items: ['Gather Jiban Bima claim papers — Sharmin', 'Verify khatian/mutation — Lawyer', 'Reconcile loan balances — Tanvir'],
+    items: ['Gather Jiban Bima claim papers — Sharmin', 'Verify khatian/mutation — Lawyer', 'Notify BRAC Bank and Jiban Bima — Tanvir'],
   },
 ];
 
@@ -611,8 +608,8 @@ const AI_QA: { qEn: string; qBn: string; aEn: string; aBn: string; source?: stri
   {
     qEn: 'Who can see the Jiban Bima policy?',
     qBn: 'জীবন বীমার পলিসি কে কে দেখতে পারে?',
-    aEn: 'Sharmin and Tanvir hold VIEW; Nasrin has no grant on it.',
-    aBn: 'শারমিন ও তানভীরের VIEW আছে; নাসরিনের এই রেকর্ডে অনুমতি নেই।',
+    aEn: 'Sharmin holds VIEW + DOWNLOAD; Tanvir has no grant on it.',
+    aBn: 'শারমিনের VIEW + DOWNLOAD আছে; তানভীরের এই রেকর্ডে অনুমতি নেই।',
     source: 'Jiban Bima life policy',
     sourceId: 'rec-jiban',
   },

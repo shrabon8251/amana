@@ -62,8 +62,8 @@ const FAQS = [
   {
     qEn: 'What is the difference between Demo and Live?',
     qBn: 'ডেমো আর লাইভের পার্থক্য কী?',
-    aEn: 'Demo uses a synthetic family (Arif, Sharmin, Tanvir, Nasrin) for presentation and judges — change anything, reset in one click. Live holds your own family’s real records, fully separate from the demo; a demo reset never touches live data.',
-    aBn: 'ডেমোতে সিনথেটিক পরিবার (আরিফ, শারমিন, তানভীর, নাসরিন) থাকে — উপস্থাপনা ও বিচারকদের জন্য; যা খুশি বদলান, এক ক্লিকে রিসেট করুন। লাইভে আপনার নিজের পরিবারের আসল রেকর্ড থাকে, ডেমো থেকে সম্পূর্ণ আলাদা; ডেমো রিসেট কখনো লাইভ ডেটা ছোঁয় না।',
+    aEn: 'Demo uses a synthetic family (Arif, Sharmin, Tanvir) for presentation and judges — change anything, reset in one click. Live holds your own family’s real records, fully separate from the demo; a demo reset never touches live data.',
+    aBn: 'ডেমোতে সিনথেটিক পরিবার (আরিফ, শারমিন, তানভীর) থাকে — উপস্থাপনা ও বিচারকদের জন্য; যা খুশি বদলান, এক ক্লিকে রিসেট করুন। লাইভে আপনার নিজের পরিবারের আসল রেকর্ড থাকে, ডেমো থেকে সম্পূর্ণ আলাদা; ডেমো রিসেট কখনো লাইভ ডেটা ছোঁয় না।',
   },
   {
     qEn: 'Are passwords or PINs stored?',
@@ -295,13 +295,13 @@ export default function Landing() {
             <ul className="mt-2 space-y-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">
               <li>Arif — Owner</li>
               <li>Sharmin — Family</li>
-              <li>Nasrin — Emergency</li>
+              <li>Tanvir — Family</li>
             </ul>
           </div>
           <div className="card p-5">
             <h3 className="font-semibold">{lang === 'bn' ? 'বাংলাদেশের রেকর্ড' : 'Bangladesh records'}</h3>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {['Khatian', 'Mutation', 'Deed', 'DPS', 'Jiban Bima', 'NID', 'Loan/EMI', 'Contacts'].map((c) => (
+              {['Khatian', 'Mutation', 'Deed', 'DPS', 'Jiban Bima', 'NID', 'Contacts'].map((c) => (
                 <span key={c} className="chip bg-[#dfe9ff] text-[#2457d6] dark:bg-[#1b3268] dark:text-[#93c5fd]">{c}</span>
               ))}
             </div>

@@ -225,8 +225,8 @@ export default function Settings() {
           <h2 className="font-semibold">{lang === 'bn' ? 'ডেমো ডেটা রিসেট' : 'Reset demo data'}</h2>
           <p className="mb-3 text-sm text-[#52627a] dark:text-[#a8b3c7]">
             {lang === 'bn'
-              ? 'একটি সিনথেটিক পরিবার দিয়ে (আরিফ, শারমিন, তানভীর, নাসরিন) সাজানো, যাতে ৫ মিনিটের ডেমো বারবার করা যায়। রিসেট সব পরিবর্তন মুছে শুরুর অবস্থায় ফেরায়।'
-              : 'Seeded with a synthetic family (Arif, Sharmin, Tanvir, Nasrin) so the 5-minute demo is repeatable. Reset wipes every change and restores the starting state.'}
+              ? 'একটি সিনথেটিক পরিবার দিয়ে (আরিফ, শারমিন, তানভীর) সাজানো, যাতে ৫ মিনিটের ডেমো বারবার করা যায়। রিসেট সব পরিবর্তন মুছে শুরুর অবস্থায় ফেরায়।'
+              : 'Seeded with a synthetic family (Arif, Sharmin, Tanvir) so the 5-minute demo is repeatable. Reset wipes every change and restores the starting state.'}
           </p>
           {!resetConfirm ? (
             <button type="button" onClick={() => setResetConfirm(true)} className="btn-highlight">

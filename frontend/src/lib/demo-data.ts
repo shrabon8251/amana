@@ -4,10 +4,13 @@
 // Live mode never imports this file and never sees this data — everything in
 // Live mode comes from the backend through src/lib/api.ts.
 //
-// Seed matches the live AMANA app (the design Md chose): 5 members, 11
-// records, 11 documents, 14 permissions, 16 tasks. All names, references
-// and numbers here are fictional. Never put real NID numbers, real deeds,
-// real bank statements or real policy documents in this file.
+// Seed matches the live AMANA app (the design Md chose): 3 members, 6
+// records, 6 documents, 9 permissions, 13 tasks. Trimmed 2026-12-30 for
+// the video pitch — only 3 users (Arif, Sharmin, Tanvir) and the 6 core
+// records, so the friend recording the video can follow the demo easily.
+// All names, references and numbers here are fictional. Never put real NID
+// numbers, real deeds, real bank statements or real policy documents in
+// this file.
 
 import {
   AccessRequest,
@@ -59,22 +62,6 @@ export const DEMO_USERS = [
     role: 'FAMILY' as const,
     language: 'en' as const,
   },
-  {
-    id: 'u-nasrin',
-    name: 'Nasrin Akter',
-    email: 'nasrin.akter@demo.amana',
-    phone: '+880 1712-000005',
-    role: 'EMERGENCY' as const,
-    language: 'bn' as const,
-  },
-  {
-    id: 'u-farhana',
-    name: 'Farhana Rahman',
-    email: 'farhana.rahman@demo.amana',
-    phone: '+880 1712-000006',
-    role: 'FAMILY' as const,
-    language: 'bn' as const,
-  },
 ];
 
 export const DEMO_MEMBERS: FamilyMember[] = [
@@ -111,55 +98,11 @@ export const DEMO_MEMBERS: FamilyMember[] = [
     language: 'en',
     invitedAt: '2026-12-03T09:00:00Z',
   },
-  {
-    id: 'm-nasrin',
-    userId: 'u-nasrin',
-    name: 'Nasrin Akter',
-    email: 'nasrin.akter@demo.amana',
-    relationship: 'Sister',
-    role: 'EMERGENCY',
-    status: 'ACTIVE',
-    language: 'bn',
-    invitedAt: '2026-12-04T09:00:00Z',
-  },
-  {
-    id: 'm-farhana',
-    userId: 'u-farhana',
-    name: 'Farhana Rahman',
-    email: 'farhana.rahman@demo.amana',
-    relationship: 'Daughter',
-    role: 'FAMILY',
-    status: 'INVITED',
-    language: 'bn',
-    invitedAt: '2026-12-20T09:00:00Z',
-  },
 ];
 
-export const DEMO_EMERGENCY_CONTACTS: EmergencyContact[] = [
-  {
-    id: 'ec-nasrin',
-    name: 'Nasrin Akter',
-    phone: '+880 1712-000005',
-    email: 'nasrin.akter@demo.amana',
-    relationship: 'Sister',
-    // Notification only — Nasrin gets alerts, but no record access
-    // unless explicitly granted.
-    notifyConsent: true,
-  },
-];
+export const DEMO_EMERGENCY_CONTACTS: EmergencyContact[] = [];
 
-export const DEMO_INVITATIONS: Invitation[] = [
-  {
-    id: 'inv-farhana',
-    email: 'farhana.rahman@demo.amana',
-    name: 'Farhana Rahman',
-    relationship: 'Daughter',
-    role: 'FAMILY',
-    status: 'PENDING',
-    invitedBy: DEMO_OWNER_ID,
-    invitedAt: '2026-12-20T09:00:00Z',
-  },
-];
+export const DEMO_INVITATIONS: Invitation[] = [];
 
 // ---------------------------------------------------------------------------
 // Records (Bangladesh types — F3)
@@ -183,36 +126,6 @@ export const DEMO_RECORDS: Record[] = [
     updatedAt: '2026-12-15T10:00:00Z',
   },
   {
-    id: 'rec-homestead',
-    familyId: DEMO_FAMILY_ID,
-    createdBy: DEMO_OWNER_ID,
-    category: 'LAND',
-    title: 'Village homestead — Cumilla',
-    description:
-      'Family homestead in Cumilla village. BS khatian copy is attached.',
-    reference: 'BS Khatian · Cumilla',
-    institution: 'Cumilla Land Office',
-    locationHint: 'Original khatian: steel almirah, middle drawer',
-    status: 'COMPLETE',
-    createdAt: '2026-12-01T10:30:00Z',
-    updatedAt: '2026-12-10T10:30:00Z',
-  },
-  {
-    id: 'rec-dbbl',
-    familyId: DEMO_FAMILY_ID,
-    createdBy: DEMO_OWNER_ID,
-    category: 'FINANCIAL',
-    title: 'Dutch-Bangla Bank savings account',
-    description:
-      'Main savings account. Statements are kept as reference only — no passwords are ever stored.',
-    reference: 'A/C ••••4821',
-    institution: 'Dutch-Bangla Bank',
-    locationHint: 'Bank app on the owner’s phone',
-    status: 'COMPLETE',
-    createdAt: '2026-12-02T11:00:00Z',
-    updatedAt: '2026-12-12T11:00:00Z',
-  },
-  {
     id: 'rec-dps',
     familyId: DEMO_FAMILY_ID,
     createdBy: DEMO_OWNER_ID,
@@ -226,21 +139,6 @@ export const DEMO_RECORDS: Record[] = [
     status: 'NEEDS_EVIDENCE',
     createdAt: '2026-12-02T11:30:00Z',
     updatedAt: '2026-12-12T11:30:00Z',
-  },
-  {
-    id: 'rec-homeloan',
-    familyId: DEMO_FAMILY_ID,
-    createdBy: DEMO_OWNER_ID,
-    category: 'DEBT',
-    title: 'Home loan — IDLC Finance',
-    description:
-      'Home loan with IDLC Finance. EMI is auto-debited every month.',
-    reference: 'EMI ৳18,450',
-    institution: 'IDLC Finance',
-    locationHint: 'Sanction letter in the green folder',
-    status: 'COMPLETE',
-    createdAt: '2026-12-03T11:00:00Z',
-    updatedAt: '2026-12-13T11:00:00Z',
   },
   {
     id: 'rec-jiban',
@@ -279,7 +177,7 @@ export const DEMO_RECORDS: Record[] = [
     category: 'CONTACTS',
     title: 'Key contacts',
     description:
-      'Lawyer: Adv. Kamal Hossain. Bank RM: Rashed (DBBL Mirpur). Doctor: Dr. Shirin (Square Hospital). Emergency: Nasrin.',
+      'Lawyer: Adv. Kamal Hossain. Bank RM: Rashed (DBBL Mirpur). Doctor: Dr. Shirin (Square Hospital).',
     reference: '4 contacts',
     locationHint: 'Contact card in the wallet',
     status: 'COMPLETE',
@@ -300,36 +198,6 @@ export const DEMO_RECORDS: Record[] = [
     createdAt: '2026-12-05T12:00:00Z',
     updatedAt: '2026-12-15T12:00:00Z',
   },
-  {
-    id: 'rec-sharmin-savings',
-    familyId: DEMO_FAMILY_ID,
-    createdBy: 'u-sharmin',
-    category: 'FINANCIAL',
-    title: 'Sharmin’s savings reference',
-    description:
-      'Sharmin’s personal savings reference. Created by Sharmin — locked for others by default.',
-    reference: 'City Bank A/C ••••9034',
-    institution: 'City Bank',
-    locationHint: 'Passbook with Sharmin',
-    status: 'COMPLETE',
-    createdAt: '2026-12-06T12:00:00Z',
-    updatedAt: '2026-12-16T12:00:00Z',
-  },
-  {
-    id: 'rec-green-delta',
-    familyId: DEMO_FAMILY_ID,
-    createdBy: DEMO_OWNER_ID,
-    category: 'INSURANCE',
-    title: 'Health insurance — Green Delta',
-    description:
-      'Health insurance policy with Green Delta. Expired June 2025 — renewal is pending.',
-    reference: 'Policy expired June 2025',
-    institution: 'Green Delta Insurance',
-    locationHint: 'Old policy bond in the blue folder',
-    status: 'OUTDATED',
-    createdAt: '2026-12-06T12:30:00Z',
-    updatedAt: '2026-12-16T12:30:00Z',
-  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -346,39 +214,6 @@ export const DEMO_DOCUMENTS: EvidenceDocument[] = [
     sizeBytes: 2527068,
     uploadedBy: DEMO_OWNER_ID,
     uploadedAt: '2026-12-05T09:00:00Z',
-    reviewStatus: 'REVIEWED',
-  },
-  {
-    id: 'doc-khatian',
-    recordId: 'rec-homestead',
-    title: 'BS khatian copy — Cumilla',
-    filename: 'bs-khatian-cumilla.pdf',
-    mimeType: 'application/pdf',
-    sizeBytes: 1258291,
-    uploadedBy: DEMO_OWNER_ID,
-    uploadedAt: '2026-12-05T09:30:00Z',
-    reviewStatus: 'REVIEWED',
-  },
-  {
-    id: 'doc-dbbl',
-    recordId: 'rec-dbbl',
-    title: 'DBBL statement — Q3',
-    filename: 'dbbl-statement-q3.pdf',
-    mimeType: 'application/pdf',
-    sizeBytes: 911360,
-    uploadedBy: DEMO_OWNER_ID,
-    uploadedAt: '2026-12-06T09:00:00Z',
-    reviewStatus: 'UPLOADED',
-  },
-  {
-    id: 'doc-idlc',
-    recordId: 'rec-homeloan',
-    title: 'IDLC loan sanction letter',
-    filename: 'idlc-loan-sanction.pdf',
-    mimeType: 'application/pdf',
-    sizeBytes: 655360,
-    uploadedBy: DEMO_OWNER_ID,
-    uploadedAt: '2026-12-06T09:30:00Z',
     reviewStatus: 'REVIEWED',
   },
   {
@@ -438,37 +273,13 @@ export const DEMO_DOCUMENTS: EvidenceDocument[] = [
     uploadedAt: '2026-12-08T09:30:00Z',
     reviewStatus: 'REVIEWED',
   },
-  {
-    id: 'doc-green-delta',
-    recordId: 'rec-green-delta',
-    title: 'Green Delta policy',
-    filename: 'green-delta-policy.pdf',
-    mimeType: 'application/pdf',
-    sizeBytes: 1048576,
-    uploadedBy: DEMO_OWNER_ID,
-    uploadedAt: '2026-12-09T09:00:00Z',
-    expiryDate: '2025-06-30',
-    reviewStatus: 'EXPIRED',
-  },
-  {
-    id: 'doc-electricity',
-    recordId: null,
-    title: 'Electricity bill — December',
-    filename: 'electricity-bill-dec.pdf',
-    mimeType: 'application/pdf',
-    sizeBytes: 215040,
-    uploadedBy: DEMO_OWNER_ID,
-    uploadedAt: '2026-12-10T09:00:00Z',
-    reviewStatus: 'UPLOADED',
-  },
 ];
 
 // ---------------------------------------------------------------------------
-// Permissions (F5) — 14 rows.
-// Sharmin: VIEW+DOWNLOAD on records 1,2,3,5,6,7,8,9; VIEW on 4,11.
-// Tanvir: VIEW on record 1 (with expiry), VIEW on 8, VIEW+UPLOAD on 9.
-// Nasrin: VIEW on record 8 only.
-// Record 10 (Sharmin's savings) has no grants — locked for others.
+// Permissions (F5) — 9 rows.
+// Sharmin: VIEW+DOWNLOAD on records 1,3,4,5,6; VIEW on 2 (DPS).
+// Tanvir: VIEW on record 1 (with expiry), VIEW on 5, VIEW+UPLOAD on 6.
+// Jiban Bima has NO grant for Tanvir — it stays locked for him.
 // ---------------------------------------------------------------------------
 
 function perm(
@@ -493,19 +304,14 @@ function perm(
 
 export const DEMO_PERMISSIONS: Permission[] = [
   perm('perm-s1', 'rec-savar-plot', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s2', 'rec-homestead', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s3', 'rec-dbbl', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s4', 'rec-homeloan', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s5', 'rec-jiban', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s6', 'rec-nid-passport', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s7', 'rec-contacts', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s8', 'rec-first-steps', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
-  perm('perm-s9', 'rec-dps', 'm-sharmin', 'Sharmin Rahman', ['VIEW']),
-  perm('perm-s10', 'rec-green-delta', 'm-sharmin', 'Sharmin Rahman', ['VIEW']),
+  perm('perm-s2', 'rec-jiban', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
+  perm('perm-s3', 'rec-nid-passport', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
+  perm('perm-s4', 'rec-contacts', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
+  perm('perm-s5', 'rec-first-steps', 'm-sharmin', 'Sharmin Rahman', ['VIEW', 'DOWNLOAD']),
+  perm('perm-s6', 'rec-dps', 'm-sharmin', 'Sharmin Rahman', ['VIEW']),
   perm('perm-t1', 'rec-savar-plot', 'm-tanvir', 'Tanvir Rahman', ['VIEW'], '2027-01-31'),
   perm('perm-t2', 'rec-contacts', 'm-tanvir', 'Tanvir Rahman', ['VIEW']),
   perm('perm-t3', 'rec-first-steps', 'm-tanvir', 'Tanvir Rahman', ['VIEW', 'UPLOAD']),
-  perm('perm-n1', 'rec-contacts', 'm-nasrin', 'Nasrin Akter', ['VIEW']),
 ];
 
 export const DEMO_ACCESS_REQUESTS: AccessRequest[] = [];
@@ -554,26 +360,20 @@ function task(
 }
 
 export const DEMO_TASKS: ActionTask[] = [
-  // Hospitalisation (5)
+  // Hospitalisation (4)
   task('task-h1', 'HOSPITAL', 'Call the emergency contact', 'জরুরি যোগাযোগে কল করুন',
-    'Let Nasrin know which hospital and ward.', 'নাসরিনকে হাসপাতাল ও ওয়ার্ড জানান।',
+    'Let the family know which hospital and ward.', 'পরিবারকে হাসপাতাল ও ওয়ার্ড জানান।',
     'm-sharmin', 'Sharmin Rahman', 'DONE'),
-  task('task-h2', 'HOSPITAL', 'Locate health insurance record', 'স্বাস্থ্য বীমার রেকর্ড খুঁজুন',
-    'Open the Green Delta record — check whether the policy is still valid.', 'গ্রিন ডেল্টার রেকর্ড খুলুন — পলিসি এখনো বৈধ কি না দেখুন।',
+  task('task-h2', 'HOSPITAL', 'Locate the Jiban Bima policy', 'জীবন বীমার পলিসি খুঁজুন',
+    'Open the Jiban Bima record — check the sum assured and the nominee.', 'জীবন বীমার রেকর্ড খুলুন — বিমার অঙ্ক ও নমিনি দেখুন।',
     'm-tanvir', 'Tanvir Rahman', 'DOING'),
   task('task-h3', 'HOSPITAL', 'Gather NID copy and medical papers', 'এনআইডির কপি ও মেডিকেল কাগজ জোগাড় করুন',
     'Admission needs an identity document and any prescriptions.', 'ভর্তির সময় পরিচয়পত্র ও প্রেসক্রিপশন লাগে।',
     'm-sharmin', 'Sharmin Rahman', 'TODO'),
   task('task-h4', 'HOSPITAL', 'Inform bank/employer if needed', 'দরকার হলে ব্যাংক/কর্মস্থলকে জানান',
-    'Salary credit and EMI debit may need a heads-up.', 'বেতন ও ইএমআইয়ের বিষয়ে জানানো লাগতে পারে।',
+    'Salary credit and the DPS instalment may need a heads-up.', 'বেতন ও ডিপিএস কিস্তির বিষয়ে জানানো লাগতে পারে।',
     'm-tanvir', 'Tanvir Rahman', 'TODO'),
-  task('task-h5', 'HOSPITAL', 'Assign bill and medicine runs', 'বিল ও ওষুধের দায়িত্ব ভাগ করুন',
-    'Decide who handles hospital bills and who brings medicines.', 'কে হাসপাতালের বিল দেখবে আর কে ওষুধ আনবে — ঠিক করুন।',
-    'm-sharmin', 'Sharmin Rahman', 'TODO'),
-  // Owner unavailable (5, unassigned)
-  task('task-u1', 'UNAVAILABLE', 'Confirm who is coordinating', 'কে সমন্বয় করছে তা নিশ্চিত করুন',
-    'One person should coordinate until the owner is back.', 'মালিক ফেরা পর্যন্ত একজন সমন্বয় করবেন।',
-    undefined, undefined, 'TODO'),
+  // Owner unavailable (4, unassigned)
   task('task-u2', 'UNAVAILABLE', 'Open the Evidence Map together', 'একসঙ্গে এভিডেন্স ম্যাপ খুলুন',
     'See what the family owns, where the evidence is, and what is missing.', 'পরিবারের কী আছে, প্রমাণ কোথায়, কী বাকি — একসঙ্গে দেখুন।',
     undefined, undefined, 'TODO'),
@@ -591,10 +391,10 @@ export const DEMO_TASKS: ActionTask[] = [
     'Needed for insurance claims and land office work.', 'বীমা ক্লেইম ও ভূমি অফিসের কাজে লাগবে।',
     'm-sharmin', 'Sharmin Rahman', 'DOING'),
   task('task-d2', 'DEATH', 'Notify bank and insurer', 'ব্যাংক ও বীমা কোম্পানিকে জানান',
-    'DBBL, BRAC Bank and Jiban Bima need to be informed.', 'ডাচ-বাংলা, ব্র্যাক ব্যাংক ও জীবন বীমাকে জানাতে হবে।',
+    'BRAC Bank and Jiban Bima need to be informed.', 'ব্র্যাক ব্যাংক ও জীবন বীমাকে জানাতে হবে।',
     'm-sharmin', 'Sharmin Rahman', 'DONE'),
   task('task-d3', 'DEATH', 'Locate land documents', 'জমির কাগজপত্র খুঁজুন',
-    'Deed and khatian for the Savar plot and the Cumilla homestead.', 'সাভার প্লট ও কুমিল্লার বাড়ির দলিল ও খতিয়ান।',
+    'Deed and khatian for the Savar plot.', 'সাভার প্লটের দলিল ও খতিয়ান।',
     'm-tanvir', 'Tanvir Rahman', 'TODO'),
   task('task-d4', 'DEATH', 'Consult a lawyer about succession', 'উত্তরাধিকার নিয়ে আইনজীবীর পরামর্শ নিন',
     'Adv. Kamal Hossain — see the Key contacts record.', 'অ্যাডভোকেট কামাল হোসেন — Key contacts রেকর্ড দেখুন।',
@@ -681,18 +481,6 @@ export const DEMO_AUDIT: AuditEntry[] = [
   },
   {
     id: 'audit-7',
-    actorId: DEMO_OWNER_ID,
-    actorName: 'Arif Rahman',
-    action: 'INVITE_MEMBER',
-    resourceType: 'invitation',
-    resourceId: 'inv-farhana',
-    resourceTitle: 'Farhana Rahman',
-    outcome: 'ALLOWED',
-    detail: 'Invitation sent to Farhana Rahman',
-    timestamp: '2026-12-20T09:00:00Z',
-  },
-  {
-    id: 'audit-8',
     actorId: 'u-tanvir',
     actorName: 'Tanvir Rahman',
     action: 'VIEW_RECORD',
@@ -701,30 +489,6 @@ export const DEMO_AUDIT: AuditEntry[] = [
     resourceTitle: 'Savar plot — 8.5 decimal',
     outcome: 'ALLOWED',
     timestamp: '2026-12-24T15:20:00Z',
-  },
-  {
-    id: 'audit-9',
-    actorId: 'u-nasrin',
-    actorName: 'Nasrin Akter',
-    action: 'VIEW_RECORD',
-    resourceType: 'record',
-    resourceId: 'rec-contacts',
-    resourceTitle: 'Key contacts',
-    outcome: 'ALLOWED',
-    detail: 'Nasrin viewed the contacts record',
-    timestamp: '2026-12-25T09:40:00Z',
-  },
-  {
-    id: 'audit-10',
-    actorId: DEMO_OWNER_ID,
-    actorName: 'Arif Rahman',
-    action: 'CREATE_RECORD',
-    resourceType: 'record',
-    resourceId: 'rec-green-delta',
-    resourceTitle: 'Health insurance — Green Delta',
-    outcome: 'ALLOWED',
-    detail: 'Record created — policy expired June 2025',
-    timestamp: '2026-12-06T12:30:00Z',
   },
 ];
 
@@ -739,28 +503,6 @@ export const DEMO_NOTIFICATIONS: AppNotification[] = [
     read: false,
     createdAt: '2026-12-26T09:00:00Z',
     linkScreen: 'records',
-  },
-  {
-    id: 'notif-2',
-    kind: 'INVITATION',
-    titleEn: 'Invitation pending',
-    titleBn: 'আমন্ত্রণ অপেক্ষমাণ',
-    bodyEn: 'Farhana Rahman has not accepted yet.',
-    bodyBn: 'ফারহানা রহমান এখনো গ্রহণ করেননি।',
-    read: false,
-    createdAt: '2026-12-20T09:00:00Z',
-    linkScreen: 'family',
-  },
-  {
-    id: 'notif-3',
-    kind: 'INVITATION',
-    titleEn: 'You are an emergency contact',
-    titleBn: 'আপনি জরুরি যোগাযোগ',
-    bodyEn: 'Nasrin Akter gets alerts — not documents.',
-    bodyBn: 'নাসরিন আক্তার খবর পান — ডকুমেন্ট নয়।',
-    read: true,
-    createdAt: '2026-12-04T09:00:00Z',
-    linkScreen: 'family',
   },
 ];
 

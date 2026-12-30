@@ -48,8 +48,8 @@ export default function DemoModeBadge() {
               </p>
               <p className="mt-1 text-sm text-[#52627a] dark:text-[#a8b3c7]">
                 {lang === 'bn'
-                  ? 'সিনথেটিক পরিবার (আরিফ, শারমিন, তানভীর, নাসরিন) — উপস্থাপনা ও বিচারকদের জন্য। যেকোনো কিছু বদলান, এক ক্লিকে রিসেট করুন। কোণায় হাইলাইট করা DEMO MODE ব্যাজ সবসময় থাকবে।'
-                  : 'Synthetic family (Arif, Sharmin, Tanvir, Nasrin) — for presentation and judges. Change anything, reset in one click. A highlighted DEMO MODE badge stays in the corner.'}
+                  ? 'সিনথেটিক পরিবার (আরিফ, শারমিন, তানভীর) — উপস্থাপনা ও বিচারকদের জন্য। যেকোনো কিছু বদলান, এক ক্লিকে রিসেট করুন। কোণায় হাইলাইট করা DEMO MODE ব্যাজ সবসময় থাকবে।'
+                  : 'Synthetic family (Arif, Sharmin, Tanvir) — for presentation and judges. Change anything, reset in one click. A highlighted DEMO MODE badge stays in the corner.'}
               </p>
               <button
                 type="button"
