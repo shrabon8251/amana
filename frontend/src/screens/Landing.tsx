@@ -193,6 +193,9 @@ export default function Landing() {
                 {lang === 'bn' ? 'ডেমো পরিবার' : 'Demo family'}
               </span>
             </div>
+            <p className="mt-3 text-xs text-[#52627a] dark:text-[#a8b3c7]">
+              {lang === 'bn' ? 'উদাহরণমূলক প্রিভিউ — নমুনা পরিবার' : 'Illustrative preview — sample family'}
+            </p>
             <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-[#f5f7fb] p-4 dark:bg-[#16233f]">
               <ReadinessRing score={72} size={96} />
               <div>

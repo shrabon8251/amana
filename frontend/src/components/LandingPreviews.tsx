@@ -437,6 +437,7 @@ export function ReadinessPreview({ onFix }: { onFix: () => void }) {
       <div className="shrink-0 text-center">
         <ReadinessRing score={72} size={140} />
         <p className="mt-1 text-sm font-semibold">{lang === 'bn' ? 'পারিবারিক প্রস্তুতি' : 'Family Readiness'}</p>
+        <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">{lang === 'bn' ? 'উদাহরণমূলক প্রিভিউ' : 'Illustrative preview'}</p>
       </div>
       <div className="min-w-0 flex-1">
         {parts.map((p) => (
