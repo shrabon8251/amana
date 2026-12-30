@@ -19,7 +19,9 @@ import ReactFlow, {
   Background,
   BackgroundVariant,
   Controls,
+  Handle,
   MiniMap,
+  Position,
 } from 'reactflow';
 import type { Edge, Node, NodeProps } from 'reactflow';
 import 'reactflow/dist/style.css';
@@ -66,6 +68,7 @@ type NodeData = {
 function CategoryNode({ data }: NodeProps<NodeData>) {
   return (
     <div className="w-[190px] rounded-xl border-2 border-[#f59e0b]/60 bg-[#fef3c7] px-3 py-2.5 text-sm font-semibold text-[#92400e] dark:bg-amber-900/40 dark:text-amber-200">
+      <Handle type="source" position={Position.Right} style={{ opacity: 0, width: 1, height: 1, border: 'none', background: 'transparent' }} />
       {data.label}
     </div>
   );
@@ -81,6 +84,8 @@ function RecordNode({ data }: NodeProps<NodeData>) {
           : 'border-[#d7deea] dark:border-slate-600'
       } ${data.locked ? 'border-red-400 dark:border-red-500/70' : ''}`}
     >
+      <Handle type="target" position={Position.Left} style={{ opacity: 0, width: 1, height: 1, border: 'none', background: 'transparent' }} />
+      <Handle type="source" position={Position.Right} style={{ opacity: 0, width: 1, height: 1, border: 'none', background: 'transparent' }} />
       <p className="text-sm font-semibold leading-snug">
         {data.locked ? `🔒 ${lang === 'bn' ? 'লক করা রেকর্ড' : 'Locked record'}` : data.label}
       </p>
@@ -97,6 +102,7 @@ function RecordNode({ data }: NodeProps<NodeData>) {
 function EvidenceNode({ data }: NodeProps<NodeData>) {
   return (
     <div className="w-[220px] rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 px-3 py-2.5 dark:border-slate-500 dark:bg-[#16233f]">
+      <Handle type="target" position={Position.Left} style={{ opacity: 0, width: 1, height: 1, border: 'none', background: 'transparent' }} />
       <p className="truncate text-sm font-medium">{data.label}</p>
       {data.sub && <p className="text-xs text-[#52627a] dark:text-[#a8b3c7]">{data.sub}</p>}
     </div>
@@ -106,6 +112,7 @@ function EvidenceNode({ data }: NodeProps<NodeData>) {
 function PersonNode({ data }: NodeProps<NodeData>) {
   return (
     <div className="flex w-[200px] items-center gap-2 rounded-full border border-[#93c5fd] bg-[#dbeafe] px-2 py-1.5 dark:bg-[#1b3268] dark:text-[#dbeafe]">
+      <Handle type="target" position={Position.Left} style={{ opacity: 0, width: 1, height: 1, border: 'none', background: 'transparent' }} />
       <Avatar name={data.avatarName ?? data.label} size={28} />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold leading-tight">{data.label}</span>
