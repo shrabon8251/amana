@@ -586,7 +586,7 @@ export const DEMO_TASKS: ActionTask[] = [
   task('task-u5', 'UNAVAILABLE', 'Request access only where needed', 'শুধু যেখানে দরকার সেখানে অ্যাক্সেস চান',
     'Locked records stay locked until the owner grants access.', 'লক করা রেকর্ড মালিকের অনুমতি ছাড়া খোলে না।',
     undefined, undefined, 'TODO'),
-  // Family-reported death (5 + 1 stray row — see note below)
+  // Family-reported death
   task('task-d1', 'DEATH', 'Obtain death certificate copies', 'মৃত্যু সনদের কপি সংগ্রহ করুন',
     'Needed for insurance claims and land office work.', 'বীমা ক্লেইম ও ভূমি অফিসের কাজে লাগবে।',
     'm-sharmin', 'Sharmin Rahman', 'DOING'),
@@ -602,14 +602,6 @@ export const DEMO_TASKS: ActionTask[] = [
   task('task-d5', 'DEATH', 'Secure the home and documents', 'বাড়ি ও কাগজপত্র নিরাপদ করুন',
     'Lock the almirah and keep the originals together.', 'আলমারি তালা দিন, আসল কাগজ একসঙ্গে রাখুন।',
     'm-tanvir', 'Tanvir Rahman', 'TODO'),
-  // NOTE — stray demo row: a task titled "u7hyh" exists in the live app's
-  // demo workspace (death scenario, assignee Arif, due 2027-01-02). It looks
-  // like probe/test typing left behind, not seeded content. It is reproduced
-  // here verbatim so the code matches the app; Md should decide whether to
-  // keep it or wipe it (a demo reset removes it).
-  task('task-d6', 'DEATH', 'u7hyh', 'u7hyh',
-    'Stray demo row — see the note in demo-data.ts.', 'ডেমোর বাড়তি লাইন — demo-data.ts-এর নোট দেখুন।',
-    'm-arif', 'Arif Rahman', 'TODO', '2027-01-02'),
 ];
 
 // ---------------------------------------------------------------------------
@@ -781,3 +773,4 @@ export const DEMO_CHECKIN: CheckInStatus = {
   noteBn:
     'আপনি ২৭ ডিসেম্বর চেক-ইন করেছেন। চেক-ইন মিস করলে AMANA শুধু রিমাইন্ডার পাঠায় — আপনার ডেটা কখনো নিজে থেকে ছেড়ে দেয় না।',
 };
+
