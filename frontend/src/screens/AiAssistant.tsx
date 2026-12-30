@@ -1,6 +1,7 @@
 // AMANA — AI Assistant.
-// "Answers only from records you may access — every answer carries its
-// source. No source, no claim." One fixed-height Card, scrollable
+// Record answers come from records you may access, with their source
+// shown. General questions get a brief general-knowledge answer, never
+// presented as coming from your records. One fixed-height Card, scrollable
 // messages (auto-scrolls), suggestion chips always visible below the
 // messages, input pinned at bottom. Mic: Web Speech STT bn-BD/en-US.
 // Listen: TTS bn-BD/en-US. Answers never leak record ids; sources are
@@ -185,8 +186,8 @@ export default function AiAssistant() {
         <h1 className="text-2xl font-bold">{t(lang, 'aiAssistant')}</h1>
         <p className="text-sm text-[#52627a] dark:text-[#a8b3c7]">
           {lang === 'bn'
-            ? 'শুধু আপনার অনুমতিপ্রাপ্ত রেকর্ড থেকে উত্তর দেয় — প্রতিটি উত্তরের সঙ্গে উৎস থাকে। উৎস নেই, দাবি নেই।'
-            : 'Answers only from records you may access — every answer carries its source. No source, no claim.'}
+            ? 'আপনার অনুমতিপ্রাপ্ত রেকর্ড থেকে উত্তর দেয় — সেই উত্তরগুলোর সঙ্গে উৎস থাকে। সাধারণ প্রশ্নের উত্তর সংক্ষেপে সাধারণ জ্ঞান থেকে দেওয়া হয়, আপনার রেকর্ড থেকে নয়।'
+            : 'Answers from the records you may access — those answers carry their source. General questions get a brief general-knowledge answer, not from your records.'}
         </p>
       </div>
 
@@ -368,3 +369,4 @@ export default function AiAssistant() {
     </div>
   );
 }
+
